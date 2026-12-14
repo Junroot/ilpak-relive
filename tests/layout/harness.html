@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>layout check</title>
+<!-- Test-only page for tools/layout-check.sh (design D14). Never deployed: dist/ is built from src/. -->
+<style>
+  body { margin: 0; }
+  iframe { display: block; height: 2400px; border: 0; }
+</style>
+</head>
+<body>
+<pre id="result">pending</pre>
+<div id="frames"></div>
+<script>
+  const PAGES = ["/dist/index.html", "/dist/lineup/index.html", "/dist/timetable/index.html"];
+  const WIDTHS = [360, 390, 1280];
+  const HOOKS = { date: '[data-check="date"]', time: '[data-check="time"]', venue: '[data-check="venue"]' };
+
+  function load(src, width) {
+    return new Promise((resolve) => {
+      const frame = document.createElement("iframe");
+      frame.style.width = `${width}px`;
+      frame.addEventListener("load", () => resolve(frame), { once: true });
+      frame.src = src;
+      document.getElementById("frames").append(frame);
+    });
+  }
+
+  function describe(el) {
+    const cls = el.getAttribute("class");
+    return `${el.tagName.toLowerCase()}${cls ? `.${cls.trim().split(/\s+/).join(".")}` : ""}`;
+  }
+
+  async function measure(page, width) {
+    const frame = await load(page, width);
+    const doc = frame.contentDocument;
+    await Promise.race([doc.fonts.ready, new Promise((r) => setTimeout(r, 4000))]);
+    const root = doc.documentElement;
+    const fonts = {};
+    for (const [key, selector] of Object.entries(HOOKS)) {
+      const el = doc.querySelector(selector);
+      fonts[key] = el ? parseFloat(frame.contentWindow.getComputedStyle(el).fontSize) : null;
+    }
+    // Diagnostics only: elements whose box sticks out past the viewport, and how the time/venue line wraps.
+    const overflowing = [...doc.body.querySelectorAll("*")]
+      .filter((el) => el.getBoundingClientRect().right > root.clientWidth + 0.5)
+      .slice(0, 8)
+      .map(describe);
+    const lines = (sel) => {
+      const el = doc.querySelector(sel);
+      return el ? el.getClientRects().length : null;
+    };
+    const time = doc.querySelector(HOOKS.time);
+    const venue = doc.querySelector(HOOKS.venue);
+    const timeVenueBreak = time && venue ? venue.getBoundingClientRect().top > time.getBoundingClientRect().top + 1 : null;
+    return {
+      page,
+      width,
+      scrollWidth: root.scrollWidth,
+      clientWidth: root.clientWidth,
+      fonts,
+      overflowing,
+      timeLines: lines(HOOKS.time),
+      venueLines: lines(HOOKS.venue),
+      timeVenueBreak,
+      fontsLoaded: [...doc.fonts].filter((f) => f.status === "loaded").map((f) => f.family).filter((v, i, a) => a.indexOf(v) === i),
+    };
+  }
+
+  (async () => {
+    const results = [];
+    for (const page of PAGES) {
+      for (const width of WIDTHS) results.push(await measure(page, width));
+    }
+    const noScroll = results.every((r) => r.scrollWidth <= r.clientWidth);
+    const main360 = results.find((r) => r.page === PAGES[0] && r.width === 360);
+    const readable = Object.values(main360.fonts).every((size) => size !== null && size >= 16);
+    document.getElementById("result").textContent = JSON.stringify({ results, pass: noScroll && readable });
+  })().catch((err) => {
+    document.getElementById("result").textContent = JSON.stringify({ error: String(err), pass: false });
+  });
+</script>
+</body>
+</html>

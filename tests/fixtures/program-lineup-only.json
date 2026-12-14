@@ -1,0 +1,8 @@
+{
+  "lineup": [
+    { "name": "TESTER_ALPHA", "stage": "ROOT", "file": "ALPHA_CORE.EXE" },
+    { "name": "TESTER_BRAVO", "stage": "HASSIUM" },
+    { "name": "TESTER_CHARLIE", "stage": "ROOT", "file": "CHARLIE.DAT" }
+  ],
+  "timetable": []
+}

@@ -1,0 +1,7 @@
+{
+  "siteUrl": "https://example.github.io/ilpak-relive/",
+  "stages": [
+    { "id": "ROOT", "channel": "CH_01" },
+    { "id": "HASSIUM", "channel": "CH_02" }
+  ]
+}

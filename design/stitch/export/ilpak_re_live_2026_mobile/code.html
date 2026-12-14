@@ -1,0 +1,408 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ILPAK RE:LIVE 2026</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#70FF9D',
+        'on-primary': '#030E0A',
+        'surface': '#030E0A',
+        'on-surface': '#D5FFE0',
+        'on-surface-variant': '#91C7A0',
+        'surface-container': '#071D10',
+        'on-surface-container': '#D5FFE0',
+        'surface-container-low': '#10351D',
+        'surface-container-high': '#103924',
+        'surface-glow': '#123921',
+        'outline': '#65AD79',
+        'outline-variant': '#38754D',
+        'titlebar': '#65AD79',
+        'on-titlebar': '#030E0A',
+      },
+      borderRadius: {
+        'none': '0px',
+        'DEFAULT': '0px',
+        'sm': '0px',
+        'md': '0px',
+        'lg': '0px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Space Mono"', 'sans-serif'],
+        'headline': ['"Space Mono"', 'sans-serif'],
+        'banner': ['"Space Mono"', 'sans-serif'],
+        'title': ['"IBM Plex Mono"', 'sans-serif'],
+        'body': ['"IBM Plex Mono"', 'sans-serif'],
+        'label': ['"IBM Plex Mono"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['64px', { lineHeight: '70px', letterSpacing: '1px', fontWeight: '700' }],
+        'display-lg-mobile': ['36px', { lineHeight: '42px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '1.5px', fontWeight: '700' }],
+        'headline-md-mobile': ['18px', { lineHeight: '24px', letterSpacing: '1px', fontWeight: '700' }],
+        'banner-lg': ['22px', { lineHeight: '28px', letterSpacing: '3px', fontWeight: '700' }],
+        'banner-lg-mobile': ['18px', { lineHeight: '24px', letterSpacing: '2px', fontWeight: '700' }],
+        'title-sm': ['16px', { lineHeight: '22px', letterSpacing: '3px', fontWeight: '600' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0.5px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0.5px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '1.5px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'steps(2, end)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&amp;family=Space+Mono:wght@700&amp;display=swap" rel="stylesheet">
+  <style>
+    [hidden] { display: none !important; }
+    .crt-radial-bg {
+      background-color: #030E0A;
+      background-image: radial-gradient(circle at 50% 34%, #123921 0%, #071D10 38%, #030E0A 74%);
+    }
+    .pixel-dots {
+      background-image:
+        radial-gradient(#38754D 1px, transparent 1px),
+        radial-gradient(#103924 1px, transparent 1px);
+      background-size: 48px 48px, 72px 72px;
+      background-position: 8px 14px, 31px 41px;
+      opacity: 0.45;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased overflow-x-hidden">
+  <div class="relative min-h-[884px] w-full crt-radial-bg overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Sparse pixel starfield -->
+    <div class="pointer-events-none fixed inset-0 pixel-dots" aria-hidden="true"></div>
+
+    <!-- Corner brackets -->
+    <div class="pointer-events-none absolute inset-2 z-20" aria-hidden="true">
+      <div class="absolute top-0 left-0 w-4 h-4 border-t border-l border-outline"></div>
+      <div class="absolute top-0 right-0 w-4 h-4 border-t border-r border-outline"></div>
+      <div class="absolute bottom-0 left-0 w-4 h-4 border-b border-l border-outline"></div>
+      <div class="absolute bottom-0 right-0 w-4 h-4 border-b border-r border-outline"></div>
+    </div>
+
+    <!-- Main single-column container (16px side margins) -->
+    <main class="relative z-10 w-full max-w-[390px] mx-auto px-page-margin py-gutter-lg flex flex-col items-center gap-gutter-lg">
+
+      <!-- 1. Header row -->
+      <header class="w-full border-b border-outline-variant pb-gutter-sm flex items-center justify-between gap-gutter-sm">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-outline uppercase">ILPAK PRESENTS</span>
+        <span data-design-text-token="label-md" class="font-label text-label-md text-outline uppercase text-right">TEASER_01 // REBOOT</span>
+      </header>
+
+      <!-- 2. Slogan -->
+      <p data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface text-center uppercase">BEYOND THE GROUP CHAT</p>
+
+      <!-- 3. Event wordmark (8-bit square-pixel lettering, ~2:1 proportion, single SVG block) -->
+      <div class="w-full aspect-[2/1] flex items-center justify-center" aria-label="ILPAK RE:LIVE 2026">
+        <svg viewBox="0 0 280 140" class="w-full h-full" shape-rendering="crispEdges" role="img" aria-label="ILPAK RE:LIVE 2026">
+          <!-- Line 1: ILPAK (y=6, pixel=6) -> width: (3+2+5+2+5+2+5+2+5)*6 = 31*6 = 186, xStart=47 -->
+          <g fill="#70FF9D">
+            <!-- I (3x7) at x=47 -->
+            <rect x="47" y="6" width="18" height="6"></rect><rect x="53" y="12" width="6" height="30"></rect><rect x="47" y="42" width="18" height="6"></rect>
+            <!-- L (5x7) at x=77 -->
+            <rect x="77" y="6" width="6" height="36"></rect><rect x="77" y="42" width="30" height="6"></rect>
+            <!-- P (5x7) at x=119 -->
+            <rect x="119" y="6" width="24" height="6"></rect><rect x="119" y="12" width="6" height="36"></rect><rect x="143" y="12" width="6" height="12"></rect><rect x="125" y="24" width="18" height="6"></rect>
+            <!-- A (5x7) at x=161 -->
+            <rect x="167" y="6" width="18" height="6"></rect><rect x="161" y="12" width="6" height="36"></rect><rect x="185" y="12" width="6" height="36"></rect><rect x="167" y="24" width="18" height="6"></rect>
+            <!-- K (5x7) at x=203 -->
+            <rect x="203" y="6" width="6" height="42"></rect><rect x="227" y="6" width="6" height="6"></rect><rect x="221" y="12" width="6" height="6"></rect><rect x="215" y="18" width="6" height="6"></rect><rect x="209" y="24" width="6" height="6"></rect><rect x="215" y="30" width="6" height="6"></rect><rect x="221" y="36" width="6" height="6"></rect><rect x="227" y="42" width="6" height="6"></rect>
+
+            <!-- Line 2: RE:LIVE (y=58, pixel=6) -> width: (5+2+5+2+1+2+5+2+3+2+5+2+5)*6 = 41*6 = 246, xStart=17 -->
+            <!-- R (5x7) at x=17 -->
+            <rect x="17" y="58" width="24" height="6"></rect><rect x="17" y="64" width="6" height="36"></rect><rect x="41" y="64" width="6" height="12"></rect><rect x="23" y="76" width="18" height="6"></rect><rect x="29" y="82" width="6" height="6"></rect><rect x="35" y="88" width="6" height="6"></rect><rect x="41" y="94" width="6" height="6"></rect>
+            <!-- E (5x7) at x=59 -->
+            <rect x="59" y="58" width="30" height="6"></rect><rect x="59" y="64" width="6" height="36"></rect><rect x="65" y="76" width="18" height="6"></rect><rect x="65" y="94" width="24" height="6"></rect>
+            <!-- : (1x7) at x=101 -->
+            <rect x="101" y="70" width="6" height="6"></rect><rect x="101" y="82" width="6" height="6"></rect>
+            <!-- L (5x7) at x=119 -->
+            <rect x="119" y="58" width="6" height="36"></rect><rect x="119" y="94" width="30" height="6"></rect>
+            <!-- I (3x7) at x=161 -->
+            <rect x="161" y="58" width="18" height="6"></rect><rect x="167" y="64" width="6" height="30"></rect><rect x="161" y="94" width="18" height="6"></rect>
+            <!-- V (5x7) at x=191 -->
+            <rect x="191" y="58" width="6" height="30"></rect><rect x="215" y="58" width="6" height="30"></rect><rect x="197" y="88" width="6" height="6"></rect><rect x="209" y="88" width="6" height="6"></rect><rect x="203" y="94" width="6" height="6"></rect>
+            <!-- E (5x7) at x=233 -->
+            <rect x="233" y="58" width="30" height="6"></rect><rect x="233" y="64" width="6" height="36"></rect><rect x="239" y="76" width="18" height="6"></rect><rect x="239" y="94" width="24" height="6"></rect>
+          </g>
+
+          <!-- Line 3: 2026 (y=112, pixel=3.5, pale #D5FFE0) -> width: (5+2+5+2+5+2+5)*3.5 = 26*3.5 = 91, xStart=94.5 -->
+          <g fill="#D5FFE0">
+            <!-- 2 at x=94.5 -->
+            <rect x="98" y="112" width="10.5" height="3.5"></rect><rect x="94.5" y="115.5" width="3.5" height="3.5"></rect><rect x="108.5" y="115.5" width="3.5" height="7"></rect><rect x="101.5" y="122.5" width="7" height="3.5"></rect><rect x="98" y="126" width="3.5" height="3.5"></rect><rect x="94.5" y="129.5" width="3.5" height="3.5"></rect><rect x="94.5" y="133" width="17.5" height="3.5"></rect>
+            <!-- 0 at x=119 -->
+            <rect x="122.5" y="112" width="10.5" height="3.5"></rect><rect x="119" y="115.5" width="3.5" height="17.5"></rect><rect x="133" y="115.5" width="3.5" height="17.5"></rect><rect x="122.5" y="133" width="10.5" height="3.5"></rect><rect x="126" y="122.5" width="3.5" height="3.5"></rect>
+            <!-- 2 at x=143.5 -->
+            <rect x="147" y="112" width="10.5" height="3.5"></rect><rect x="143.5" y="115.5" width="3.5" height="3.5"></rect><rect x="157.5" y="115.5" width="3.5" height="7"></rect><rect x="150.5" y="122.5" width="7" height="3.5"></rect><rect x="147" y="126" width="3.5" height="3.5"></rect><rect x="143.5" y="129.5" width="3.5" height="3.5"></rect><rect x="143.5" y="133" width="17.5" height="3.5"></rect>
+            <!-- 6 at x=168 -->
+            <rect x="171.5" y="112" width="10.5" height="3.5"></rect><rect x="168" y="115.5" width="3.5" height="17.5"></rect><rect x="171.5" y="122.5" width="10.5" height="3.5"></rect><rect x="182" y="126" width="3.5" height="7"></rect><rect x="171.5" y="133" width="10.5" height="3.5"></rect>
+          </g>
+        </svg>
+      </div>
+
+      <!-- 4. Subtitle -->
+      <p data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant text-center uppercase">YEAR-END REUNION FESTIVAL</p>
+
+      <!-- 5. Standalone 16-bit pixel-art CRT monitor + separate keyboard -->
+      <section class="w-full flex flex-col items-center" aria-label="ILPAK_OS Terminal">
+        <!-- CRT Monitor Housing -->
+        <div class="w-full bg-surface-container-high border-t-4 border-outline p-3 pb-2 relative">
+          <!-- Inner stepped pixel bezel -->
+          <div class="bg-surface-container-low border-2 border-outline-variant p-2">
+            <!-- Dark green CRT screen -->
+            <div class="bg-surface-container border border-surface p-3 flex flex-col gap-1">
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-primary">ILPAK_OS v2026.12</p>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">&gt; SYSTEM REBOOT...</p>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">&gt; MOUNTING 2026 ARCHIVE...</p>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-primary">&gt; BRAINROT.DAT: LOADED</p>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">&gt; POLITICAL_FILTER: DISABLED</p>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-primary">&gt; SANITY_CHECK: FAILED</p>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant pt-1">RESTORING ANNUAL LORE...</p>
+
+              <!-- 10-segment progress bar (7 filled) + 70% -->
+              <div class="flex items-center gap-2 pt-1">
+                <div class="grid grid-cols-10 gap-1 flex-1" role="progressbar" aria-valuenow="70" aria-valuemin="0" aria-valuemax="100">
+                  <div class="h-2.5 bg-primary"></div>
+                  <div class="h-2.5 bg-primary"></div>
+                  <div class="h-2.5 bg-primary"></div>
+                  <div class="h-2.5 bg-primary"></div>
+                  <div class="h-2.5 bg-primary"></div>
+                  <div class="h-2.5 bg-primary"></div>
+                  <div class="h-2.5 bg-primary"></div>
+                  <div class="h-2.5 bg-surface-container-high border border-outline-variant"></div>
+                  <div class="h-2.5 bg-surface-container-high border border-outline-variant"></div>
+                  <div class="h-2.5 bg-surface-container-high border border-outline-variant"></div>
+                </div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface tabular-nums">70%</span>
+              </div>
+            </div>
+          </div>
+          <!-- Monitor bottom bezel LEDs -->
+          <div class="flex justify-end items-center gap-1.5 pt-2 pr-1" aria-hidden="true">
+            <span class="w-2 h-2 bg-outline-variant inline-block"></span>
+            <span class="w-2 h-2 bg-primary inline-block"></span>
+          </div>
+        </div>
+
+        <!-- Monitor Stand Neck & Base -->
+        <div class="w-20 h-3 bg-surface-container-low border-x-2 border-outline-variant" aria-hidden="true"></div>
+        <div class="w-36 h-2 bg-surface-container-high border-t border-outline mb-2" aria-hidden="true"></div>
+
+        <!-- Separate 16-bit Pixel Keyboard -->
+        <div class="w-[92%] bg-surface-container-high border-t-2 border-outline border-b-4 border-b-surface-container-low p-2 flex flex-col gap-1" aria-hidden="true">
+          <div class="grid grid-cols-12 gap-1">
+            <div class="h-2 bg-surface-container"></div><div class="h-2 bg-surface-container"></div><div class="h-2 bg-surface-container"></div><div class="h-2 bg-surface-container"></div>
+            <div class="h-2 bg-surface-container"></div><div class="h-2 bg-surface-container"></div><div class="h-2 bg-surface-container"></div><div class="h-2 bg-surface-container"></div>
+            <div class="h-2 bg-surface-container"></div><div class="h-2 bg-surface-container"></div><div class="h-2 bg-surface-container"></div><div class="h-2 bg-surface-container"></div>
+          </div>
+          <div class="grid grid-cols-12 gap-1">
+            <div class="h-2 bg-surface-container col-span-2"></div><div class="h-2 bg-surface-container"></div><div class="h-2 bg-surface-container"></div><div class="h-2 bg-surface-container"></div>
+            <div class="h-2 bg-surface-container"></div><div class="h-2 bg-surface-container"></div><div class="h-2 bg-surface-container"></div><div class="h-2 bg-surface-container"></div>
+            <div class="h-2 bg-surface-container"></div><div class="h-2 bg-surface-container col-span-2"></div>
+          </div>
+          <div class="grid grid-cols-12 gap-1">
+            <div class="h-2 bg-surface-container col-span-2"></div><div class="h-2 bg-surface-container"></div>
+            <div class="h-2 bg-surface-container col-span-6"></div>
+            <div class="h-2 bg-surface-container"></div><div class="h-2 bg-surface-container col-span-2"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. Two small retro OS windows side by side under CRT, slightly offset in height -->
+      <section class="w-full grid grid-cols-12 gap-gutter-sm items-start">
+        <!-- Window 1: 2026_ARCHIVE -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="outlined" class="col-span-7 bg-surface-container border border-outline">
+          <header class="bg-titlebar text-on-titlebar px-gutter-sm py-gutter-xs flex items-center justify-between">
+            <h3 data-design-text-token="label-md" class="font-label text-label-md text-on-titlebar">2026_ARCHIVE</h3>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-titlebar">×</span>
+          </header>
+          <div class="p-gutter-sm flex flex-col gap-gutter-xs">
+            <div class="flex items-center gap-gutter-xs">
+              <span class="w-2.5 h-2.5 border border-outline inline-block shrink-0" aria-hidden="true"></span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-container">RAMGAK_ERR.LOG</span>
+            </div>
+            <div class="flex items-center gap-gutter-xs">
+              <span class="w-2.5 h-2.5 border border-outline inline-block shrink-0" aria-hidden="true"></span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-container">DR_HASHUM.PHD</span>
+            </div>
+            <div class="flex items-center gap-gutter-xs">
+              <span class="w-2.5 h-2.5 border border-outline inline-block shrink-0" aria-hidden="true"></span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-container">ROOT_NOMAT.EXE</span>
+            </div>
+            <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant pt-gutter-xs border-t border-outline-variant mt-gutter-xs">3 FILES // RESTRICTED</p>
+          </div>
+        </article>
+
+        <!-- Window 2: LINEUP.EXE (slightly offset downward) -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="outlined" class="col-span-5 bg-surface-container border border-outline mt-gutter-lg">
+          <header class="bg-titlebar text-on-titlebar px-gutter-sm py-gutter-xs flex items-center justify-between">
+            <h3 data-design-text-token="label-md" class="font-label text-label-md text-on-titlebar">LINEUP.EXE</h3>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-titlebar">×</span>
+          </header>
+          <div class="p-gutter-md flex flex-col items-center justify-center text-center gap-gutter-xs">
+            <p data-design-text-token="headline-md-mobile" class="font-headline text-headline-md-mobile text-primary">[???]</p>
+            <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">ACCESS LOCKED</p>
+          </div>
+        </article>
+      </section>
+
+      <!-- 7. Loose grid of small outline file icons + CHIIKAWA.BMP + pixel mouse pointer -->
+      <section class="w-full relative py-gutter-sm" aria-label="Desktop Files">
+        <div class="grid grid-cols-2 gap-y-gutter-md gap-x-gutter-sm items-start text-center">
+          <!-- dfs.exe -->
+          <div class="flex flex-col items-center gap-1">
+            <svg width="24" height="28" viewBox="0 0 24 28" fill="none" stroke="#65AD79" stroke-width="2" shape-rendering="crispEdges" aria-hidden="true">
+              <path d="M2 2H15L22 9V26H2V2Z"></path>
+              <path d="M15 2V9H22"></path>
+              <line x1="6" y1="14" x2="18" y2="14"></line>
+              <line x1="6" y1="19" x2="14" y2="19"></line>
+            </svg>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">dfs.exe</span>
+          </div>
+
+          <!-- NCMBAE.DAT -->
+          <div class="flex flex-col items-center gap-1">
+            <svg width="24" height="28" viewBox="0 0 24 28" fill="none" stroke="#65AD79" stroke-width="2" shape-rendering="crispEdges" aria-hidden="true">
+              <path d="M2 2H15L22 9V26H2V2Z"></path>
+              <path d="M15 2V9H22"></path>
+              <line x1="6" y1="14" x2="18" y2="14"></line>
+              <line x1="6" y1="19" x2="14" y2="19"></line>
+            </svg>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">NCMBAE.DAT</span>
+          </div>
+
+          <!-- JEUNGKAL.SYS -->
+          <div class="flex flex-col items-center gap-1">
+            <svg width="24" height="28" viewBox="0 0 24 28" fill="none" stroke="#65AD79" stroke-width="2" shape-rendering="crispEdges" aria-hidden="true">
+              <path d="M2 2H15L22 9V26H2V2Z"></path>
+              <path d="M15 2V9H22"></path>
+              <line x1="6" y1="14" x2="18" y2="14"></line>
+              <line x1="6" y1="19" x2="14" y2="19"></line>
+            </svg>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">JEUNGKAL.SYS</span>
+          </div>
+
+          <!-- OSHI_LIST.JSON -->
+          <div class="flex flex-col items-center gap-1">
+            <svg width="24" height="28" viewBox="0 0 24 28" fill="none" stroke="#65AD79" stroke-width="2" shape-rendering="crispEdges" aria-hidden="true">
+              <path d="M2 2H15L22 9V26H2V2Z"></path>
+              <path d="M15 2V9H22"></path>
+              <line x1="6" y1="14" x2="18" y2="14"></line>
+              <line x1="6" y1="19" x2="14" y2="19"></line>
+            </svg>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">OSHI_LIST.JSON</span>
+          </div>
+
+          <!-- GRADUATION_DENIED.LOG -->
+          <div class="flex flex-col items-center gap-1">
+            <svg width="24" height="28" viewBox="0 0 24 28" fill="none" stroke="#65AD79" stroke-width="2" shape-rendering="crispEdges" aria-hidden="true">
+              <path d="M2 2H15L22 9V26H2V2Z"></path>
+              <path d="M15 2V9H22"></path>
+              <line x1="6" y1="14" x2="18" y2="14"></line>
+              <line x1="6" y1="19" x2="14" y2="19"></line>
+            </svg>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">GRADUATION_DENIED.LOG</span>
+          </div>
+
+          <!-- XX_MIN_LATER.LOL -->
+          <div class="flex flex-col items-center gap-1">
+            <svg width="24" height="28" viewBox="0 0 24 28" fill="none" stroke="#65AD79" stroke-width="2" shape-rendering="crispEdges" aria-hidden="true">
+              <path d="M2 2H15L22 9V26H2V2Z"></path>
+              <path d="M15 2V9H22"></path>
+              <line x1="6" y1="14" x2="18" y2="14"></line>
+              <line x1="6" y1="19" x2="14" y2="19"></line>
+            </svg>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">XX_MIN_LATER.LOL</span>
+          </div>
+
+          <!-- CHIIKAWA.BMP with tiny pale pixel creature icon -->
+          <div class="flex flex-col items-center gap-1 justify-self-center">
+            <svg width="28" height="26" viewBox="0 0 14 13" shape-rendering="crispEdges" aria-hidden="true">
+              <!-- Ears -->
+              <rect x="2" y="0" width="2" height="3" fill="#D5FFE0"></rect>
+              <rect x="10" y="0" width="2" height="3" fill="#D5FFE0"></rect>
+              <!-- Head -->
+              <rect x="1" y="3" width="12" height="8" fill="#D5FFE0"></rect>
+              <rect x="2" y="11" width="10" height="2" fill="#D5FFE0"></rect>
+              <!-- Eyes & Mouth -->
+              <rect x="4" y="6" width="1" height="2" fill="#030E0A"></rect>
+              <rect x="9" y="6" width="1" height="2" fill="#030E0A"></rect>
+              <rect x="6" y="8" width="2" height="1" fill="#030E0A"></rect>
+            </svg>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">CHIIKAWA.BMP</span>
+          </div>
+
+          <!-- Pixel mouse pointer nearby -->
+          <div class="flex items-center justify-center self-center" aria-hidden="true">
+            <svg width="20" height="24" viewBox="0 0 10 12" shape-rendering="crispEdges">
+              <polygon points="0,0 0,10 3,7 5,11 7,10 5,6 9,6" fill="#D5FFE0"></polygon>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. Date block with subtle perspective wireframe floor grid behind it -->
+      <section class="w-full relative py-gutter-lg flex flex-col items-center text-center gap-gutter-sm">
+        <!-- Perspective wireframe floor grid -->
+        <svg class="pointer-events-none absolute inset-x-[-16px] top-0 w-[390px] h-full opacity-60" viewBox="0 0 390 220" preserveAspectRatio="none" aria-hidden="true">
+          <!-- Horizon & horizontal receding lines -->
+          <line x1="0" y1="20" x2="390" y2="20" stroke="#103924" stroke-width="1"></line>
+          <line x1="0" y1="50" x2="390" y2="50" stroke="#103924" stroke-width="1"></line>
+          <line x1="0" y1="90" x2="390" y2="90" stroke="#103924" stroke-width="1"></line>
+          <line x1="0" y1="145" x2="390" y2="145" stroke="#103924" stroke-width="1"></line>
+          <line x1="0" y1="210" x2="390" y2="210" stroke="#103924" stroke-width="1"></line>
+          <!-- Perspective radial floor lines -->
+          <line x1="195" y1="0" x2="-40" y2="220" stroke="#103924" stroke-width="1"></line>
+          <line x1="195" y1="0" x2="60" y2="220" stroke="#103924" stroke-width="1"></line>
+          <line x1="195" y1="0" x2="140" y2="220" stroke="#103924" stroke-width="1"></line>
+          <line x1="195" y1="0" x2="195" y2="220" stroke="#103924" stroke-width="1"></line>
+          <line x1="195" y1="0" x2="250" y2="220" stroke="#103924" stroke-width="1"></line>
+          <line x1="195" y1="0" x2="330" y2="220" stroke="#103924" stroke-width="1"></line>
+          <line x1="195" y1="0" x2="430" y2="220" stroke="#103924" stroke-width="1"></line>
+        </svg>
+
+        <h1 data-design-text-token="display-lg-mobile" class="relative z-10 font-display text-display-lg-mobile text-primary">2026.12.27 SUN</h1>
+        <p data-design-text-token="headline-md-mobile" class="relative z-10 font-headline text-headline-md-mobile text-on-surface">19:00 KST // ONLINE ON DISCORD</p>
+        <p data-design-text-token="body-md" class="relative z-10 font-body text-body-md text-on-surface-variant">INVITE LINK: CHECK THE GROUP CHAT</p>
+      </section>
+
+      <!-- 9. Solid bright green rectangular banner (notice, not a button) -->
+      <div role="region" aria-label="Event notice banner" data-component-id="banner-info" data-component-type="banner" data-component-variant="info" class="w-full bg-primary text-on-primary px-gutter-md py-gutter-md text-center">
+        <p data-design-text-token="banner-lg-mobile" class="font-banner text-banner-lg-mobile text-on-primary uppercase">MORE INFO COMING SOON</p>
+      </div>
+
+      <!-- 10. Footer -->
+      <footer class="w-full pt-gutter-sm pb-gutter-md text-center">
+        <p data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface uppercase">NO GRADUATION FROM ILPAK.</p>
+      </footer>
+
+    </main>
+  </div>
+
+
+</body></html>

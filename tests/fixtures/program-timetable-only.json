@@ -1,0 +1,7 @@
+{
+  "lineup": [],
+  "timetable": [
+    { "start": "19:40", "end": "20:30", "stage": "HASSIUM", "title": "QUIZ NIGHT" },
+    { "start": "19:00", "end": "19:40", "stage": "ROOT", "title": "OPENING CEREMONY" }
+  ]
+}

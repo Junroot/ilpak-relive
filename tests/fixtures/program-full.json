@@ -1,0 +1,14 @@
+{
+  "lineup": [
+    { "name": "TESTER_ALPHA", "stage": "ROOT", "file": "ALPHA_CORE.EXE" },
+    { "name": "TESTER_BRAVO", "stage": "HASSIUM" },
+    { "name": "TESTER_CHARLIE", "stage": "ROOT", "file": "CHARLIE.DAT" }
+  ],
+  "timetable": [
+    { "start": "20:00", "end": "21:00", "stage": "HASSIUM", "title": "KARAOKE BATTLE", "name": "TESTER_BRAVO" },
+    { "start": "19:00", "end": "19:30", "stage": "ROOT", "title": "OPENING CEREMONY" },
+    { "start": "23:25", "end": "24:00+", "stage": "ROOT", "title": "FINAL ENCORE", "name": "TESTER_ALPHA" },
+    { "start": "20:00", "end": "20:45", "stage": "ROOT", "title": "LORE KEYNOTE", "name": "TESTER_CHARLIE" },
+    { "start": "19:00", "end": "19:20", "stage": "ROOT", "title": "SOUND CHECK" }
+  ]
+}

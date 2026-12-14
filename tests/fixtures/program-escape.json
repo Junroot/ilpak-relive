@@ -1,0 +1,8 @@
+{
+  "lineup": [
+    { "name": "<b>A&B \"Q\"</b>", "stage": "ROOT", "file": "<i>'X'</i>.EXE" }
+  ],
+  "timetable": [
+    { "start": "19:00", "end": "19:30", "stage": "ROOT", "title": "Q&A <3 'LIVE'", "name": "<b>A&B \"Q\"</b>" }
+  ]
+}

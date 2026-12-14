@@ -1,0 +1,38 @@
+ILPAK RE:LIVE VISUAL SYSTEM — REUSABLE MASTER PROMPT v1.0
+
+아래 비주얼 아이덴티티를 유지하여 새 디자인을 제작한다. 첨부한 레퍼런스가 있으면 레이아웃·색상·픽셀 그래픽의 기준으로 사용하되, 새 작업의 내용만 반영한다. 임의 문구나 새로운 행사 정보는 만들지 않는다.
+
+[새 작업 정보 / replace before use]
+FORMAT: [poster / lineup / timetable / announcement / banner]
+SIZE: [1080 x 1350 px, or other dimensions]
+EVENT NAME: [exact title]
+YEAR: [year]
+SLOGAN: [exact slogan]
+DATE: [exact date or omit]
+SUBTITLE: [exact subtitle or omit]
+SYSTEM LOGS: [exact terminal lines]
+DESKTOP FILES: [exact filenames]
+PROGRESS: [70%, 85%, 100%, or omit]
+CTA: [exact announcement or omit]
+FOOTER: [exact footer or omit]
+
+[Visual direction]
+Create an original retro-digital J-pop festival graphic with a disciplined monochrome green palette inspired by vintage phosphor CRT terminals and 1990s computer interfaces. Serious festival branding with understated internet humor. The composition must have a distinct hierarchy and generous negative space, never a busy collage.
+Palette: System Black #030E0A, Dark Forest #103924, Phosphor Green #70FF9D, Pixel Green #38754D, Terminal White #D5FFE0. No purple, pink, chrome, or other hues.
+Typography: bold custom 8-bit square-grid bitmap wordmark, clearly legible; secondary all-caps monospaced lettering, terminal-style body copy. Pixel arcade is a style, NOT text to print. Preserve exact supplied names, underscores, punctuation and dates. English only unless a new brief explicitly overrides this rule.
+Hero: a standalone front-facing 16-bit pixel-art vintage CRT desktop monitor with a separate keyboard, chunky stepped silhouettes, dark-green glass, neat bezel, and small green power indicator. It should be a graphic object in the middle of the poster, not an outer frame surrounding the entire canvas. Flat pixel shading, clean surfaces, no blotches or smeared highlights.
+Background: almost black, restrained dark green ambient gradient, sparse small pixel dots, subtle perspective wireframe floor grid. Optional fine scanlines confined mainly to the CRT screen. Keep edges crisp and glow subtle.
+UI: two or three small retro OS windows at most, asymmetric around the CRT, with thin green borders and a title bar; file icons and one pixel pointer. Optional tiny hidden pixel character only if requested; no large characters or portraits. The archive windows and terminal logs should be meaningful, not invented filler.
+
+[Default 4:5 poster composition]
+Top: slim header row with organizer and teaser label; short centered slogan.
+Upper third: event name in large stacked pixel lettering, year smaller, subtitle below.
+Middle: independent CRT and keyboard with readable terminal text; small desktop windows and easter eggs around it without obscuring content.
+Lower third: bold date, green rectangular announcement banner, thin footer tagline.
+Use generous outer margins and prioritize event name and date above all decorative elements.
+
+[Do not include]
+Actual WONDERLIVET logos, chrome typography, photorealistic or 3D computer render, giant CRT bezel framing the full poster, extra artwork, large anime characters, national landmarks, political figures, made-up artists or copy, excessive glitches, noisy stains, text distortion, random percentages, incorrect dates.
+
+[Text accuracy workflow]
+If the image model cannot reliably reproduce the exact typography, generate only the visual background/objects with empty text zones and add the final text separately using the supplied SVG template or a graphic design tool. Check every important label before publishing.
