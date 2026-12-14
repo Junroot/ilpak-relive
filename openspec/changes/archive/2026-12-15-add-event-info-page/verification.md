@@ -163,6 +163,57 @@
   > # skipped 0
   > # todo 0
   > # duration_ms 169.393208
+- 6.3 pass: `python3 -I -c '
+import re, urllib.request, urllib.parse
+U = "https://junroot.github.io/ilpak-relive/"
+def get(u):
+    with urllib.request.urlopen(u, timeout=20) as r:
+        return r.status, r.headers.get_content_type(), r.read()
+links = set()
+for page in ("", "lineup/", "timetable/"):
+    url = U + page
+    status, ctype, body = get(url)
+    html = body.decode()
+    assert status == 200 and ctype == "text/html", (url, status, ctype)
+    assert "noindex, nofollow" in html, url
+    og = re.search(r"property=\"og:image\" content=\"([^\"]+)\"", html).group(1)
+    assert og == U + "assets/og-image.png", og
+    for link in re.findall(r"(?:href|src)=\"([^\"]+)\"", html):
+        full = urllib.parse.urljoin(url, link)
+        if not full.startswith("https://fonts."):
+            assert full.startswith(U), (url, link, full)
+            links.add(full)
+for full in sorted(links):
+    status, ctype, body = get(full)
+    assert status == 200, full
+    print(status, ctype, "/" + full[len(U):])
+status, ctype, png = get(U + "assets/og-image.png")
+assert ctype == "image/png" and png[16:24] == bytes.fromhex("000004b000000276"), ctype
+print("og-image 1200x630 ok")
+'` → exit 0 at 2026-12-14T17:12:12Z
+  > 200 text/html /
+  > 200 text/css /assets/styles.css
+  > 200 text/html /lineup/
+  > 200 text/html /timetable/
+  > og-image 1200x630 ok
+- full pass: `node --test tests/assets.test.mjs tests/site.test.mjs tests/unlock.test.mjs tests/validate.test.mjs` → exit 0 at 2026-12-14T17:12:34Z
+  > # fail 0
+  > # cancelled 0
+  > # skipped 0
+  > # todo 0
+  > # duration_ms 204.504167
+- 6.3 pass: `python3 -I /private/tmp/claude-501/s/656223238763/scratchpad/live-check.py` → exit 0 at 2026-12-14T17:12:50Z
+  > 200 text/html /
+  > 200 text/css /assets/styles.css
+  > 200 text/html /lineup/
+  > 200 text/html /timetable/
+  > og-image 1200x630 ok
+- full pass: `node --test tests/assets.test.mjs tests/site.test.mjs tests/unlock.test.mjs tests/validate.test.mjs` → exit 0 at 2026-12-14T17:12:54Z
+  > # fail 0
+  > # cancelled 0
+  > # skipped 0
+  > # todo 0
+  > # duration_ms 162.705084
 
 ## No RED
 
@@ -174,6 +225,7 @@
 - 5.2: visual comparison by screenshots; the one fix it led to (wordmark at 88% of its column) is covered by the full suite and the layout check in the 5.2 pass run.
 - 6.1: workflow configuration; the pass run parses the YAML and checks `deploy.needs`, the deploy permissions and the concurrency group.
 - 6.2: checksum comparison of `visual/`; nothing to fail first.
+- 6.3: publishing steps (commit, push, Pages setup) with no code of their own. Before the push, the commit was cloned into the scratchpad and the suite (85 pass) and build run there, so CI needs nothing outside the commit. The pass run checks the deployed site.
 
 ## Reuse Check
 
@@ -196,7 +248,7 @@ The repository had no code before this change (`git ls-files` returned 0 files),
 | Scenario | Test |
 |---|---|
 | 내비게이션으로 이동 | `tests/site.test.mjs` "all pages: navigation marks only the current page", "all pages: internal links are relative and resolve inside the site (RF4)" |
-| 하위 경로 배포 | `tests/site.test.mjs` "all pages: internal links are relative and resolve inside the site (RF4)" (every `href`/`src` relative and resolving to a built file); the live `curl` check is part of task 6.3, which waits for the user's confirmation |
+| 하위 경로 배포 | `tests/site.test.mjs` "all pages: internal links are relative and resolve inside the site (RF4)" (every `href`/`src` relative and resolving to a built file); task 6.3 run against `https://junroot.github.io/ilpak-relive/`: the three pages and every internal `href`/`src` on them return 200 |
 | 날짜·시간·장소 확인 | `tests/site.test.mjs` "main: guide section 7 copy is present verbatim", "main: time, venue and invite lines" |
 | 행사명의 텍스트 제공 | `tests/site.test.mjs` "main: <h1> and <title> carry the event name" |
 | JavaScript 없이도 정보 표시 | `tests/site.test.mjs` "all pages: no <script>" plus the copy checks, which read the static HTML |
@@ -214,7 +266,7 @@ The repository had no code before this change (`git ls-files` returned 0 files),
 | 데스크톱 메인 | `tools/layout-check.sh` (scroll 1280/1280); `tests/site.test.mjs` "main: desktop columns hold brand and date on the left, CRT, windows and files on the right"; task 5.2 screenshots |
 | 허용 색상만 사용 | `tests/site.test.mjs` "css: every color in HTML, CSS and inline SVG is a palette color"; `tests/assets.test.mjs` "... uses only palette colors" |
 | 메타 태그 존재 | `tests/site.test.mjs` "all pages: titles and Open Graph tags" |
-| 미리보기 이미지 존재 | `tests/site.test.mjs` "assets: og-image.png in the build is a 1200x630 PNG"; `tests/assets.test.mjs` "src/og-image.png is a 1200x630 PNG (design D10)"; the live `curl` check is part of task 6.3 |
+| 미리보기 이미지 존재 | `tests/site.test.mjs` "assets: og-image.png in the build is a 1200x630 PNG"; `tests/assets.test.mjs` "src/og-image.png is a 1200x630 PNG (design D10)"; task 6.3 run: the live `og:image` URL returns a 1200x630 `image/png` |
 | noindex 메타 | `tests/site.test.mjs` "all pages: robots noindex, nofollow" |
 | prefers-reduced-motion | `tests/site.test.mjs` "css: prefers-reduced-motion turns the animation off"; task 5.2 screenshots taken with `--force-prefers-reduced-motion` show all seven lines and the bar |
 
@@ -226,11 +278,11 @@ The repository had no code before this change (`git ls-files` returned 0 files),
 |---|---|
 | 사람이 직접 하는 `content/program.json` 편집과 push | `content/README.md` (rules, format, unlock order); `src/validate.mjs` `validateProgram`; `tests/validate.test.mjs`; `tests/site.test.mjs` "content: the real program.json passes validation" |
 | CLI `node tools/build.mjs` (이 change가 만듦) | `tools/build.mjs` `build()` calls `loadContent()` before `rm(out)`; `tests/validate.test.mjs` "throws ProgramError ... does not create outDir", "CLI prints one error per line and exits with code 1" |
-| GitHub Actions `pages.yml` (`main` push, 수동 실행) | `.github/workflows/pages.yml`: `Test` and `Build` steps in `build`, `deploy` has `needs: build` (task 6.1 run). A live run is part of task 6.3 |
+| GitHub Actions `pages.yml` (`main` push, 수동 실행) | `.github/workflows/pages.yml`: `Test` and `Build` steps in `build`, `deploy` has `needs: build` (task 6.1 run). The run started by the first push (Actions run 49344437990) passed `build` (tests, build) and `deploy`; the task 6.3 run checks the deployed site |
 | HTTP GET `/`, `/lineup/`, `/timetable/` (GitHub Pages) | `tests/site.test.mjs` "all pages: internal links are relative and resolve inside the site (RF4)", "all pages: no <script>" |
 | 링크 미리보기 크롤러 (카카오톡 등, 외부) | `tests/site.test.mjs` "all pages: titles and Open Graph tags" (absolute `og:url` and `og:image`) |
 | 검색 엔진 크롤러 (외부) | `tests/site.test.mjs` "all pages: robots noindex, nofollow" |
-| `git push` (공개 저장소) | `.gitignore` (task 1.1 run with `git check-ignore`); the file list shown to the user before the first push is task 6.3 |
+| `git push` (공개 저장소) | `.gitignore` (task 1.1 run with `git check-ignore`); the file list was shown to the user and confirmed before the first push; the staged list (77 files) was checked again for excluded files before `git commit` (task 6.3) |
 
 ## Decisions
 
@@ -250,9 +302,9 @@ The repository had no code before this change (`git ls-files` returned 0 files),
 | D10 | 3.2, 4.3 | assets.test "src/og-image.png is a 1200x630 PNG", site.test "all pages: titles and Open Graph tags", "assets: og-image.png in the build ..." |
 | D11 | 4.3, 4.5 | site.test "main: terminal lines and progress bar appear one after another (D11)", "css: prefers-reduced-motion turns the animation off" |
 | D12 | 4.3 | site.test "all pages: internal links are relative and resolve inside the site (RF4)" |
-| D13 | 6.1, 6.3 | 6.1 run (workflow structure); live run pending in 6.3 |
+| D13 | 6.1, 6.3 | 6.1 run (workflow structure); Actions run 49344437990 (build and deploy); 6.3 run (live site) |
 | D14 | 4.1, 4.2, 5.1 | site.test, unlock.test, validate.test, layout-check.sh |
-| D15 | 6.3 | pending: needs the user's confirmation |
+| D15 | 6.3 | file list confirmed by the user before the commit; 6.3 run (live site) |
 
 ## Final Review
 
@@ -278,11 +330,12 @@ The repository had no code before this change (`git ls-files` returned 0 files),
 - `build()` refuses to replace `outDir` when it is the repository, one of its parents, or inside a source folder (`src`, `content`, `tools`, `tests`, `visual`, `design`, `openspec`, `.git`, `.github`). The design asks `build()` to delete `outDir`; this guards against a mistyped `--out`. The guard is `assertSafeOutDir(out, root)`, tested with made-up paths in `tests/validate.test.mjs` "output folder guard ...".
 - Wording for validation problems D4 does not spell out, in the same `<file> <path>: <problem>` form: `is required`, `must be a string`, `must be an object`, `unknown key`, `must not be empty`, `must be at most 48 characters (got N)`, `must not contain Korean characters`, `is not a valid HH:MM time ...`, `must be later than start ...`, `must start with https://`, `must end with /`, `must be a non-empty array`, `must be a non-empty string`.
 - On the published timetable page, the stage label row (the same row the locked page shows) appears above the session list below 900px and is hidden from 900px up, where the table head names the stages. This is the fix for final-review finding 1; D3 does not say how the narrow list shows a stage with no sessions.
+- The first commit holds 77 files: the 76 shown to the user, plus `tests/fixtures/program-one-stage.json`, added for final-review finding 1 after the list was written.
+- No `workflow_dispatch` run was started by hand: the first push already started the workflow, and it ran `deploy` after the Pages source was set.
 - `tools/layout-check.sh` runs Chrome with `--hide-scrollbars` and takes extra flags from `CHROME_FLAGS` (used to block the font hosts and check the fallback fonts).
 
 ## Deferred
 
 <!-- Refactoring proposals (with what they would touch) and follow-ups, or `None`. -->
 
-- Task 6.3 (commit, `gh repo create ilpak-relive --public --source . --push`, Pages source, workflow run, live `curl` checks) waits for the user's confirmation, as D15 and the task require.
 - At 390px a lineup card name of 14 or more characters without spaces (for example `TESTER_CHARLIE`) wraps inside the word, because the Stitch card name size (18px) in a two-column grid leaves about 160px. Names the length of `RAMGAK` or `DR_HASHUM` fit. A fix would be a smaller name size or one column below about 420px in `src/styles.css`; it changes the Stitch card layout, so it is left for the user.

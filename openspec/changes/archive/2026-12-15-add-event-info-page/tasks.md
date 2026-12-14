@@ -73,7 +73,7 @@
 
 - [x] 6.1 `.github/workflows/pages.yml`을 D13대로 작성한다. `main` push와 `workflow_dispatch`로 돌고, `build` job(checkout, setup-node 22, 테스트, 빌드, `upload-pages-artifact` `path: dist`)과 `deploy` job(`needs: build`, `deploy-pages`, `pages: write`, `id-token: write`, `concurrency: pages`)으로 이루어진다. `ruby -ryaml -e 'YAML.load_file(ARGV[0])' .github/workflows/pages.yml`로 YAML 문법을 확인한다. (implements: D13)
 - [x] 6.2 `shasum -a 256 -c /private/tmp/claude-501/s/656223238763/scratchpad/visual.sha256`으로 `visual/` 세 파일이 바뀌지 않았음을 확인한다. (implements: D9)
-- [ ] 6.3 D15 순서대로 진행한다. (implements: D13, D15; pins: RF4)
+- [x] 6.3 D15 순서대로 진행한다. (implements: D13, D15; pins: RF4)
   1. `git status --short --ignored`로 올라갈 파일 목록을 사용자에게 보여 확인을 받는다.
   2. 커밋한다.
   3. `gh repo create ilpak-relive --public --source . --push`를 실행한다.
