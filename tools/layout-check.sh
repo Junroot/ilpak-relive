@@ -1,9 +1,13 @@
 #!/bin/sh
 # Local-only layout check (design D14): no horizontal scroll at 360/390/1280px on the three pages,
 # and the main page date/time/venue at 16px or more at 360px. Build first: node tools/build.mjs
+# Also the animated backdrop (animate-backdrop D8): at 1280px the floor rows loop without a seam, and
+# the floor rows and dot layers animate, or all stop when reduced motion is on.
 # Needs local Chrome; CI does not run this. Extra Chrome flags can go in CHROME_FLAGS, e.g. to block
 # the font hosts and check the fallback fonts:
 #   CHROME_FLAGS='--host-resolver-rules=MAP fonts.googleapis.com ~NOTFOUND,MAP fonts.gstatic.com ~NOTFOUND'
+# or to check the backdrop with reduced motion on:
+#   CHROME_FLAGS=--force-prefers-reduced-motion
 set -eu
 cd "$(dirname "$0")/.."
 CHROME="${CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"
@@ -47,6 +51,19 @@ for r in data["results"]:
     print("%-5s %-28s %5dpx scroll %d/%d%s%s" % ("ok" if ok else "FAIL", r["page"], r["width"], r["scrollWidth"], r["clientWidth"], (" " + fonts) if fonts else "", extra))
     if not ok:
         print("      overflowing: " + ", ".join(r["overflowing"]))
+for r in data["results"]:
+    b = r.get("backdrop")
+    if b:
+        print("%-5s %-28s %5dpx backdrop: reduced motion %s, %d floor rows, animation off on %d/%d, looping on %d/%d" % ("ok" if b["ok"] else "FAIL", r["page"], r["width"], "on" if b["reduced"] else "off", b["rows"], b["off"], b["total"], b["looping"], b["total"]))
+    s = r.get("seam")
+    if s:
+        if s["skipped"]:
+            detail = "skipped (reduced motion), 13 rows not animated" if s["ok"] else "reduced motion on, but rows are missing or still animated"
+        elif "error" in s:
+            detail = s["error"]
+        else:
+            detail = "max gap %.3fpx at 1999ms (limit 0.5px), row 1 travels %.1fpx" % (s["maxGap"], s["travel"])
+        print("%-5s %-28s %5dpx floor seam: %s" % ("ok" if s["ok"] else "FAIL", r["page"], r["width"], detail))
 print("fonts loaded: " + ", ".join(data["results"][0]["fontsLoaded"]) if data["results"][0]["fontsLoaded"] else "fonts loaded: none (fallback fonts)")
 print("PASS" if data["pass"] else "FAIL")
 sys.exit(0 if data["pass"] else 1)

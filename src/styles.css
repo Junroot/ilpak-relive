@@ -103,12 +103,56 @@ svg {
   position: fixed;
   inset: 0;
   z-index: 0;
+  overflow: hidden;
   pointer-events: none;
   opacity: 0.45;
-  background-image: radial-gradient(var(--outline-variant) 1px, transparent 1px),
-    radial-gradient(var(--surface-container-high) 1px, transparent 1px);
-  background-size: 48px 48px, 72px 72px;
-  background-position: 8px 14px, 31px 41px;
+}
+
+/* Dot layers (animate-backdrop D5): each pseudo-element is one layer that reaches its loop distance
+   below the screen and drifts up by that distance. The distance is the least common multiple of the
+   layer's tile below and from 900px, so a loop ends on a whole tile at any width. ::after paints over
+   ::before, so the near layer (#38754D dots) stays on top as it did as the first background layer. */
+
+.dots::before,
+.dots::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+.dots::before {
+  bottom: -288px;
+  background-image: radial-gradient(var(--surface-container-high) 1px, transparent 1px);
+  background-size: 72px 72px;
+  background-position: 31px 41px;
+  animation-name: dots-far;
+  animation-duration: 216s;
+}
+
+.dots::after {
+  bottom: -192px;
+  background-image: radial-gradient(var(--outline-variant) 1px, transparent 1px);
+  background-size: 48px 48px;
+  background-position: 8px 14px;
+  animation-name: dots-near;
+  animation-duration: 96s;
+}
+
+@keyframes dots-far {
+  to {
+    transform: translate3d(0, -288px, 0);
+  }
+}
+
+@keyframes dots-near {
+  to {
+    transform: translate3d(0, -192px, 0);
+  }
 }
 
 .floor {
@@ -125,6 +169,147 @@ svg {
 .floor svg {
   width: 100%;
   height: 100%;
+}
+
+/* Floor rows (animate-backdrop D2, D3): every 2s each row k moves down to where row k-1 began, so the
+   loop has no seam. The curve fits (1.4^t - 1) / 0.4 so the speed does not jump at the loop either.
+   Numbers per row, no var() inside @keyframes (Safari does not resolve it there). No will-change:
+   Chrome does not composite SVG children and a separate layer blurs the thin lines. */
+
+.floor-row {
+  animation-duration: 2s;
+  animation-timing-function: cubic-bezier(0.333, 0.28, 0.667, 0.607);
+  animation-iteration-count: infinite;
+}
+
+.floor-row-0 {
+  animation-name: floor-row-0;
+}
+
+@keyframes floor-row-0 {
+  to {
+    transform: translateY(216px);
+  }
+}
+
+.floor-row-1 {
+  animation-name: floor-row-1;
+}
+
+@keyframes floor-row-1 {
+  to {
+    transform: translateY(154.3px);
+  }
+}
+
+.floor-row-2 {
+  animation-name: floor-row-2;
+}
+
+@keyframes floor-row-2 {
+  to {
+    transform: translateY(110.2px);
+  }
+}
+
+.floor-row-3 {
+  animation-name: floor-row-3;
+}
+
+@keyframes floor-row-3 {
+  to {
+    transform: translateY(78.7px);
+  }
+}
+
+.floor-row-4 {
+  animation-name: floor-row-4;
+}
+
+@keyframes floor-row-4 {
+  to {
+    transform: translateY(56.2px);
+  }
+}
+
+.floor-row-5 {
+  animation-name: floor-row-5;
+}
+
+@keyframes floor-row-5 {
+  to {
+    transform: translateY(40.2px);
+  }
+}
+
+.floor-row-6 {
+  animation-name: floor-row-6;
+}
+
+@keyframes floor-row-6 {
+  to {
+    transform: translateY(28.7px);
+  }
+}
+
+.floor-row-7 {
+  animation-name: floor-row-7;
+}
+
+@keyframes floor-row-7 {
+  to {
+    transform: translateY(20.5px);
+  }
+}
+
+.floor-row-8 {
+  animation-name: floor-row-8;
+}
+
+@keyframes floor-row-8 {
+  to {
+    transform: translateY(14.6px);
+  }
+}
+
+.floor-row-9 {
+  animation-name: floor-row-9;
+}
+
+@keyframes floor-row-9 {
+  to {
+    transform: translateY(10.5px);
+  }
+}
+
+.floor-row-10 {
+  animation-name: floor-row-10;
+}
+
+@keyframes floor-row-10 {
+  to {
+    transform: translateY(7.4px);
+  }
+}
+
+.floor-row-11 {
+  animation-name: floor-row-11;
+}
+
+@keyframes floor-row-11 {
+  to {
+    transform: translateY(5.4px);
+  }
+}
+
+.floor-row-12 {
+  animation-name: floor-row-12;
+}
+
+@keyframes floor-row-12 {
+  to {
+    transform: translateY(3.8px);
+  }
 }
 
 .frame {
@@ -953,9 +1138,14 @@ a.window .lock-label {
 /* ------------------------------------------------------------------ desktop (Stitch split_layout) */
 
 @media (min-width: 900px) {
-  .dots {
-    background-size: 64px 64px, 96px 96px;
-    background-position: 12px 18px, 44px 52px;
+  .dots::before {
+    background-size: 96px 96px;
+    background-position: 44px 52px;
+  }
+
+  .dots::after {
+    background-size: 64px 64px;
+    background-position: 12px 18px;
   }
 
   .floor {
@@ -1332,7 +1522,10 @@ a.window .lock-label {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .boot {
+  .boot,
+  .floor-row,
+  .dots::before,
+  .dots::after {
     animation: none;
   }
 }

@@ -32,6 +32,51 @@
     return `${el.tagName.toLowerCase()}${cls ? `.${cls.trim().split(/\s+/).join(".")}` : ""}`;
   }
 
+  // animate-backdrop D6, D8: the backdrop animates unless reduced motion is on, and then all of it stops.
+  function motion(frame) {
+    const win = frame.contentWindow;
+    const doc = frame.contentDocument;
+    const rows = [...doc.querySelectorAll(".floor-row")];
+    const dots = doc.querySelector(".dots");
+    const styles = [
+      ...rows.map((el) => win.getComputedStyle(el)),
+      ...(dots ? [win.getComputedStyle(dots, "::before"), win.getComputedStyle(dots, "::after")] : []),
+    ];
+    const total = rows.length + 2;
+    const reduced = win.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const off = styles.filter((s) => s.animationName === "none").length;
+    // Running means a named animation that loops forever and takes time (not 0s), as computed.
+    const looping = styles.filter(
+      (s) => s.animationName !== "none" && s.animationIterationCount === "infinite" && parseFloat(s.animationDuration) > 0,
+    ).length;
+    const ok = rows.length === 13 && Boolean(dots) && (reduced ? off === total : looping === total);
+    return { reduced, rows: rows.length, off, looping, total, ok };
+  }
+
+  // animate-backdrop D3, D8: at the end of a cycle each floor row k sits where row k-1 began, in screen
+  // pixels, so the SVG scale really applies to translateY(<n>px).
+  function seam(frame) {
+    const rows = [...frame.contentDocument.querySelectorAll(".floor-row")];
+    const animations = rows.map((el) => el.getAnimations()[0]);
+    if (frame.contentWindow.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return { skipped: true, ok: rows.length === 13 && animations.every((a) => a === undefined) };
+    }
+    if (rows.length !== 13 || animations.some((a) => a === undefined)) {
+      return { skipped: false, ok: false, error: `${rows.length} rows, ${animations.filter(Boolean).length} animated` };
+    }
+    for (const a of animations) a.pause();
+    const tops = (time) => {
+      for (const a of animations) a.currentTime = time;
+      return rows.map((el) => el.getBoundingClientRect().top);
+    };
+    const start = tops(0);
+    const end = tops(1999);
+    const gaps = rows.slice(1).map((_, i) => Math.abs(end[i + 1] - start[i]));
+    const maxGap = Math.max(...gaps);
+    const travel = end[1] - start[1];
+    return { skipped: false, maxGap, travel, ok: maxGap <= 0.5 };
+  }
+
   async function measure(page, width) {
     const frame = await load(page, width);
     const doc = frame.contentDocument;
@@ -64,7 +109,9 @@
       timeLines: lines(HOOKS.time),
       venueLines: lines(HOOKS.venue),
       timeVenueBreak,
-      fontsLoaded: [...doc.fonts].filter((f) => f.status === "loaded").map((f) => f.family).filter((v, i, a) => a.indexOf(v) === i),
+      backdrop: width === 1280 ? motion(frame) : null,
+      seam: page === PAGES[0] && width === 1280 ? seam(frame) : null,
+      fontsLoaded:[...doc.fonts].filter((f) => f.status === "loaded").map((f) => f.family).filter((v, i, a) => a.indexOf(v) === i),
     };
   }
 
@@ -76,7 +123,11 @@
     const noScroll = results.every((r) => r.scrollWidth <= r.clientWidth);
     const main360 = results.find((r) => r.page === PAGES[0] && r.width === 360);
     const readable = Object.values(main360.fonts).every((size) => size !== null && size >= 16);
-    document.getElementById("result").textContent = JSON.stringify({ results, pass: noScroll && readable });
+    const motionChecks = results.filter((r) => r.backdrop).map((r) => r.backdrop);
+    const seamChecks = results.filter((r) => r.seam).map((r) => r.seam);
+    const backdropOk =
+      motionChecks.length === PAGES.length && seamChecks.length === 1 && [...motionChecks, ...seamChecks].every((c) => c.ok);
+    document.getElementById("result").textContent = JSON.stringify({ results, pass: noScroll && readable && backdropOk });
   })().catch((err) => {
     document.getElementById("result").textContent = JSON.stringify({ error: String(err), pass: false });
   });

@@ -56,6 +56,39 @@ async function filesUnder(dir) {
 
 const PAGE_FILES = { main: "index.html", lineup: "lineup/index.html", timetable: "timetable/index.html" };
 
+const withoutComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
+
+/**
+ * Innermost CSS rules as { selector, body } (animate-backdrop D8). Comments go first, or a comment
+ * above a rule would become part of its selector. Rules inside @media and @keyframes come out with
+ * their own selector (".dots::before", "to"). Selector whitespace is collapsed to single spaces.
+ */
+function cssRules(css) {
+  return [...withoutComments(css).matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
+    selector: m[1].replace(/\s+/g, " ").trim(),
+    body: m[2],
+  }));
+}
+
+/** Property names declared in a block of CSS text. */
+const declaredProperties = (text) => [...text.matchAll(/([\w-]+)\s*:/g)].map((m) => m[1]);
+
+/** Splits CSS into the inside of `@media <query> { … }` (braces counted) and everything else. */
+function splitMedia(css, query) {
+  const clean = withoutComments(css);
+  const at = clean.indexOf(`@media ${query} {`);
+  assert.ok(at > -1, `@media ${query} present`);
+  const open = clean.indexOf("{", at);
+  let depth = 0;
+  for (let i = open; i < clean.length; i += 1) {
+    if (clean[i] === "{") depth += 1;
+    else if (clean[i] === "}" && (depth -= 1) === 0) {
+      return { inside: clean.slice(open + 1, i), outside: clean.slice(0, at) + clean.slice(i + 1) };
+    }
+  }
+  assert.fail(`@media ${query} is not closed`);
+}
+
 // ---------------------------------------------------------------- main page
 
 test("main: guide section 7 copy is present verbatim", () => {
@@ -261,7 +294,100 @@ test("css: prefers-reduced-motion turns the animation off", async () => {
   assert.ok(block, "reduced-motion block present");
   assert.match(block[1], /animation:\s*none/);
   assert.match(css, /animation-fill-mode:\s*backwards|animation:[^;]*\bbackwards\b/);
-  assert.doesNotMatch(css, /animation[^;]*\binfinite\b/);
+
+  // animate-backdrop D7: repeating animation only on the backdrop, never on the page body.
+  const looping = cssRules(css).filter((r) => /\binfinite\b/.test(r.body)).map((r) => r.selector);
+  const backdropOnly = [".floor-row", ".dots::before, .dots::after"];
+  assert.deepEqual(looping.filter((s) => !backdropOnly.includes(s)), [], "infinite only on the backdrop");
+
+  // animate-backdrop D6: one rule stops the boot lines and the backdrop, after every .floor-row-<k>.
+  const selectors = block[1].slice(0, block[1].indexOf("{")).split(",").map((s) => s.trim());
+  for (const s of [".boot", ".floor-row", ".dots::before", ".dots::after"]) {
+    assert.ok(selectors.includes(s), `reduced-motion rule covers ${s}`);
+  }
+  assert.ok(block.index > css.lastIndexOf(".floor-row-12"), "reduced-motion block comes after .floor-row-12");
+
+  // animate-backdrop D7: repeating keyframes only move things (no flicker through opacity or color).
+  for (const m of css.matchAll(/@keyframes\s+(floor-row-\d+|dots-near|dots-far)\s*\{([\s\S]*?\}\s*)\}/g)) {
+    const props = declaredProperties(m[2]);
+    assert.ok(props.length > 0, `@keyframes ${m[1]} declares something`);
+    assert.deepEqual(props.filter((p) => p !== "transform"), [], `@keyframes ${m[1]} changes only transform`);
+  }
+});
+
+test("css: backdrop loops without a seam", async () => {
+  const html = await site.read("index.html");
+  const css = await site.read("assets/styles.css");
+  const rules = cssRules(css);
+
+  // Floor rows (animate-backdrop D2, D3): row k ends one cycle where row k-1 began.
+  const rows = [...html.matchAll(/class="floor-row floor-row-(\d+)" d="M0 ([\d.]+)H1080"/g)];
+  assert.deepEqual(rows.map((m) => Number(m[1])), Array.from({ length: 13 }, (_, k) => k), "13 floor rows");
+  const y = rows.map((m) => Number(m[2]));
+
+  const d = [];
+  for (const m of css.matchAll(/@keyframes floor-row-(\d+)\s*\{\s*to\s*\{\s*transform:\s*translateY\(([\d.]+)px\);\s*\}\s*\}/g)) {
+    assert.equal(d[Number(m[1])], undefined, `one @keyframes floor-row-${m[1]}`);
+    d[Number(m[1])] = Number(m[2]);
+  }
+  for (let k = 0; k < 13; k += 1) {
+    assert.equal(typeof d[k], "number", `@keyframes floor-row-${k} moves by translateY(<n>px)`);
+    const own = rules.filter((r) => r.selector === `.floor-row-${k}`).map((r) => r.body.trim());
+    assert.deepEqual(own, [`animation-name: floor-row-${k};`], `.floor-row-${k} names its keyframes`);
+  }
+  for (let k = 1; k < 13; k += 1) {
+    assert.ok(Math.abs(y[k] + d[k] - y[k - 1]) < 0.001, `row ${k} ends at row ${k - 1}: ${y[k]} + ${d[k]} vs ${y[k - 1]}`);
+    const ratio = y[k - 1] / y[k];
+    assert.ok(ratio > 1.39 && ratio < 1.41, `rows ${k - 1}/${k} keep the 1.4 ratio the curve assumes (${ratio})`);
+  }
+  assert.ok(y[0] + d[0] > 540, "row 0 leaves the floor at the end of a cycle");
+
+  const shared = rules.filter((r) => r.selector === ".floor-row").map((r) => r.body).join("");
+  assert.match(shared, /animation-duration:\s*2s;/);
+  assert.match(shared, /animation-timing-function:\s*cubic-bezier\(0\.333,\s*0\.28,\s*0\.667,\s*0\.607\);/);
+  assert.match(shared, /animation-iteration-count:\s*infinite;/);
+
+  // Dot layers (animate-backdrop D1, D5): one loop moves a whole number of tiles below and above 900px,
+  // both layers keep drifting at a constant speed, the near layer faster than the far one.
+  const desktop = splitMedia(css, "(min-width: 900px)");
+  const narrowRules = cssRules(desktop.outside);
+  const wideRules = cssRules(desktop.inside);
+  const common = narrowRules
+    .filter((r) => r.selector === ".dots::before, .dots::after")
+    .map((r) => r.body)
+    .join("");
+  assert.match(common, /animation-timing-function:\s*linear;/, "dots drift at a constant speed");
+  assert.match(common, /animation-iteration-count:\s*infinite;/, "dots never stop");
+  const LAYERS = [
+    { el: ".dots::after", keyframes: "dots-near", tiles: ["48px 48px", "64px 64px"], speed: 2 },
+    { el: ".dots::before", keyframes: "dots-far", tiles: ["72px 72px", "96px 96px"], speed: 4 / 3 },
+  ];
+  for (const layer of LAYERS) {
+    const tile = (list) =>
+      list
+        .filter((r) => r.selector === layer.el)
+        .map((r) => r.body.match(/background-size:\s*([^;]+);/)?.[1].trim())
+        .filter(Boolean);
+    assert.deepEqual(tile(narrowRules), [layer.tiles[0]], `${layer.el} tile below 900px`);
+    assert.deepEqual(tile(wideRules), [layer.tiles[1]], `${layer.el} tile from 900px`);
+
+    const kf = css.match(
+      new RegExp(`@keyframes ${layer.keyframes}\\s*\\{\\s*to\\s*\\{\\s*transform:\\s*translate3d\\(0,\\s*-(\\d+)px,\\s*0\\);\\s*\\}\\s*\\}`),
+    );
+    assert.ok(kf, `@keyframes ${layer.keyframes} moves up by translate3d(0, -<n>px, 0)`);
+    const shift = Number(kf[1]);
+    for (const t of layer.tiles) {
+      assert.equal(shift % parseInt(t, 10), 0, `${layer.keyframes} ${shift}px is a whole number of ${t} tiles`);
+    }
+    const own = narrowRules.filter((r) => r.selector === layer.el).map((r) => r.body).join("");
+    assert.match(own, new RegExp(`animation-name:\\s*${layer.keyframes};`), `${layer.el} runs ${layer.keyframes}`);
+    assert.match(own, new RegExp(`bottom:\\s*-${shift}px;`), `${layer.el} reaches ${shift}px below the screen`);
+    assert.doesNotMatch(own, /animation(?:-iteration-count|-timing-function)?:/, `${layer.el} keeps the shared loop and curve`);
+    const duration = own.match(/animation-duration:\s*([\d.]+)s;/);
+    assert.ok(duration, `${layer.el} sets animation-duration in seconds`);
+    const speed = shift / Number(duration[1]);
+    assert.ok(Math.abs(speed - layer.speed) < 0.01, `${layer.el} drifts ${layer.speed.toFixed(2)}px/s (D1), got ${speed}`);
+  }
 });
 
 test("assets: og-image.png in the build is a 1200x630 PNG", async () => {
