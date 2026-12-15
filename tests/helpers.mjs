@@ -28,7 +28,7 @@ export const GUIDE_COPY = [
   "2026_ARCHIVE",
   "×",
   "RAMGAK_ERR.LOG",
-  "DR_HASHUM.PHD",
+  "DR_HASSIUM.PHD",
   "ROOT_NOMAT.EXE",
   "3 FILES // RESTRICTED",
   "LINEUP.EXE",

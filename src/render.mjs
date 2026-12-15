@@ -40,7 +40,7 @@ const PROGRESS_SEGMENTS = 10;
 // animate-main-crt D2: the CRT boot schedule in ms. Typing starts once the power-on (450ms) is over.
 const BOOT = { startMs: 500, charMs: 18, lineGapMs: 100, stepMs: 100 };
 
-const ARCHIVE_FILES = ["RAMGAK_ERR.LOG", "DR_HASHUM.PHD", "ROOT_NOMAT.EXE"];
+const ARCHIVE_FILES = ["RAMGAK_ERR.LOG", "DR_HASSIUM.PHD", "ROOT_NOMAT.EXE"];
 const DESKTOP_FILES = [
   "dfs.exe",
   "NCMBAE.DAT",

@@ -128,6 +128,16 @@ test("main: guide section 7 copy is present verbatim", () => {
   assert.deepEqual(missing, []);
 });
 
+test("main: 2026_ARCHIVE window lists its three files (fix-hassium-filename)", () => {
+  const archive = site.pages.main.match(/<div class="window window-archive">[\s\S]*?<p class="window-foot">[^<]*<\/p>/);
+  assert.ok(archive, "2026_ARCHIVE window present");
+  assert.equal(
+    pageText(archive[0]),
+    "2026_ARCHIVE × RAMGAK_ERR.LOG DR_HASSIUM.PHD ROOT_NOMAT.EXE 3 FILES // RESTRICTED",
+  );
+  assert.ok(!site.pages.main.includes("HASHUM"), "no misspelled HASSIUM left on the main page");
+});
+
 test("main: progress bar has 7 of 10 segments filled", () => {
   const bar = innerOf(site.pages.main, '<div class="progress-bar"[^>]*>', "div");
   assert.ok(bar, "progress bar present");
