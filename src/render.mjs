@@ -15,7 +15,9 @@ const DATE = "2026.12.27 SUN";
 const EVENT_LINE = "2026.12.27 SUN // 19:00 KST // DISCORD";
 const OG_DESCRIPTION = "2026.12.27 SUN 19:00 KST // ONLINE ON DISCORD";
 const FONTS_URL =
-  "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Space+Mono:wght@700&display=swap";
+  "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap";
+
+export const GALMURI_CSS_URL = "https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css";
 
 const NAV = [
   { key: "main", label: "00_MAIN", path: "" },
@@ -67,6 +69,8 @@ function head(ctx, title) {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="${esc(FONTS_URL)}">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="${esc(GALMURI_CSS_URL)}">
 <link rel="stylesheet" href="${esc(`${ctx.root}assets/styles.css`)}">
 </head>`;
 }

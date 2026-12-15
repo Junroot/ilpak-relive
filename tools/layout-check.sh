@@ -1,11 +1,12 @@
 #!/bin/sh
-# Local-only layout check (design D14): no horizontal scroll at 360/390/1280px on the three pages,
+# Local-only layout check (design D14): no horizontal scroll at 360/390/900/1024/1280px on the three pages,
 # and the main page date/time/venue at 16px or more at 360px. Build first: node tools/build.mjs
+# With Galmuri7 loaded, the main page date fits on one line at every width (replace-logo-and-title-font D8).
 # Also the animated backdrop (animate-backdrop D8): at 1280px the floor rows loop without a seam, and
 # the floor rows and dot layers animate, or all stop when reduced motion is on.
 # Needs local Chrome; CI does not run this. Extra Chrome flags can go in CHROME_FLAGS, e.g. to block
 # the font hosts and check the fallback fonts:
-#   CHROME_FLAGS='--host-resolver-rules=MAP fonts.googleapis.com ~NOTFOUND,MAP fonts.gstatic.com ~NOTFOUND'
+#   CHROME_FLAGS='--host-resolver-rules=MAP fonts.googleapis.com ~NOTFOUND,MAP fonts.gstatic.com ~NOTFOUND,MAP cdn.jsdelivr.net ~NOTFOUND'
 # or to check the backdrop with reduced motion on:
 #   CHROME_FLAGS=--force-prefers-reduced-motion
 set -eu
@@ -48,6 +49,8 @@ for r in data["results"]:
     extra = ""
     if r["timeVenueBreak"] is not None:
         extra = " time/venue: %s line(s) + %s line(s), %s" % (r["timeLines"], r["venueLines"], "breaks after //" if r["timeVenueBreak"] else "one line")
+    if r.get("dateLines") is not None:
+        extra += " date: %d line(s)" % r["dateLines"]
     print("%-5s %-28s %5dpx scroll %d/%d%s%s" % ("ok" if ok else "FAIL", r["page"], r["width"], r["scrollWidth"], r["clientWidth"], (" " + fonts) if fonts else "", extra))
     if not ok:
         print("      overflowing: " + ", ".join(r["overflowing"]))

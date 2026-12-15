@@ -14,7 +14,8 @@
 <div id="frames"></div>
 <script>
   const PAGES = ["/dist/index.html", "/dist/lineup/index.html", "/dist/timetable/index.html"];
-  const WIDTHS = [360, 390, 1280];
+  // replace-logo-and-title-font D8: 900 and 1024 cover the narrow desktop and the 48px date step.
+  const WIDTHS = [360, 390, 900, 1024, 1280];
   const HOOKS = { date: '[data-check="date"]', time: '[data-check="time"]', venue: '[data-check="venue"]' };
 
   function load(src, width) {
@@ -99,6 +100,14 @@
     const time = doc.querySelector(HOOKS.time);
     const venue = doc.querySelector(HOOKS.venue);
     const timeVenueBreak = time && venue ? venue.getBoundingClientRect().top > time.getBoundingClientRect().top + 1 : null;
+    // replace-logo-and-title-font D8: how many lines the date's text takes (distinct line tops).
+    const dateEl = doc.querySelector(HOOKS.date);
+    let dateLines = null;
+    if (dateEl) {
+      const range = doc.createRange();
+      range.selectNodeContents(dateEl);
+      dateLines = new Set([...range.getClientRects()].map((r) => Math.round(r.top * 10) / 10)).size;
+    }
     return {
       page,
       width,
@@ -109,6 +118,7 @@
       timeLines: lines(HOOKS.time),
       venueLines: lines(HOOKS.venue),
       timeVenueBreak,
+      dateLines,
       backdrop: width === 1280 ? motion(frame) : null,
       seam: page === PAGES[0] && width === 1280 ? seam(frame) : null,
       fontsLoaded:[...doc.fonts].filter((f) => f.status === "loaded").map((f) => f.family).filter((v, i, a) => a.indexOf(v) === i),
@@ -127,7 +137,14 @@
     const seamChecks = results.filter((r) => r.seam).map((r) => r.seam);
     const backdropOk =
       motionChecks.length === PAGES.length && seamChecks.length === 1 && [...motionChecks, ...seamChecks].every((c) => c.ok);
-    document.getElementById("result").textContent = JSON.stringify({ results, pass: noScroll && readable && backdropOk });
+    // With Galmuri7 loaded the main page date is one line at every width; fallback-font runs skip this.
+    const datesOk = results
+      .filter((r) => r.page === PAGES[0] && r.fontsLoaded.includes("Galmuri7"))
+      .every((r) => r.dateLines === 1);
+    document.getElementById("result").textContent = JSON.stringify({
+      results,
+      pass: noScroll && readable && backdropOk && datesOk,
+    });
   })().catch((err) => {
     document.getElementById("result").textContent = JSON.stringify({ error: String(err), pass: false });
   });

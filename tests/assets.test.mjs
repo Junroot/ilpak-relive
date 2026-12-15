@@ -3,15 +3,38 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 import { repoPath, allowedColors, disallowedHex, colorRuleViolations, pngInfo } from "./helpers.mjs";
+import { GALMURI_CSS_URL } from "../src/render.mjs";
 
-// Design D7: each graphic copied from visual/ILPAK_template.svg, with its viewBox.
+// Design D7: each graphic copied from visual/ILPAK_template.svg, with its viewBox. The wordmark is
+// the cleaned copy of visual/2026_b_logo.svg instead (replace-logo-and-title-font D1).
 const SVGS = {
-  "src/wordmark.svg": "0 0 660 321",
+  "src/wordmark.svg": "0 0 2082 472",
   "src/icons/file.svg": "0 0 32 38",
   "src/icons/mascot.svg": "0 0 40 36",
   "src/icons/cursor.svg": "-2 -2 50 56",
   "src/icons/grid.svg": "0 0 1080 540",
 };
+
+// replace-logo-and-title-font D2: each source logo color and the palette color the site uses for it.
+const LOGO_COLORS = { "rgb(111,255,157)": "#70FF9D", "rgb(143,228,200)": "#D5FFE0" };
+
+/** Attributes of an opening tag's attribute text, as { name: value }. */
+const attributes = (text) => Object.fromEntries([...text.matchAll(/([\w:-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
+
+/** Shape geometry in document order: every transform, path d, and rect x y width height. */
+function shapeGeometry(svg) {
+  return [...svg.matchAll(/<(\w+)\b([^>]*)>/g)].flatMap(([, tag, text]) => {
+    const a = attributes(text);
+    const out = [];
+    if (a.transform !== undefined) out.push(`transform ${a.transform}`);
+    if (a.d !== undefined) out.push(`d ${a.d}`);
+    if (tag === "rect") out.push(`rect ${a.x} ${a.y} ${a.width} ${a.height}`);
+    return out;
+  });
+}
+
+/** Fill of each path and rect in document order, read from its attributes by pick. */
+const shapeFills = (svg, pick) => [...svg.matchAll(/<(?:path|rect)\b([^>]*)>/g)].map((m) => pick(attributes(m[1])));
 
 function rootViewBox(svg) {
   const open = svg.match(/<svg\b[^>]*>/);
@@ -22,10 +45,8 @@ function rootViewBox(svg) {
 
 describe("graphics copied from the template", () => {
   let allowed;
-  let template;
   before(async () => {
     allowed = await allowedColors();
-    template = await readFile(repoPath("visual/ILPAK_template.svg"), "utf8");
   });
 
   for (const [file, viewBox] of Object.entries(SVGS)) {
@@ -40,14 +61,6 @@ describe("graphics copied from the template", () => {
       assert.deepEqual(colorRuleViolations(svg), []);
     });
   }
-
-  test("wordmark has as many <rect> pixels as the template's #pixel_wordmark", async () => {
-    const group = template.match(/<g id="pixel_wordmark"[^>]*>([\s\S]*?)<\/g>/);
-    assert.ok(group, "template has #pixel_wordmark");
-    const expected = group[1].match(/<rect\b/g).length;
-    const svg = await readFile(repoPath("src/wordmark.svg"), "utf8");
-    assert.equal(svg.match(/<rect\b/g)?.length ?? 0, expected);
-  });
 
   test("src/og-image.png is a 1200x630 PNG (design D10)", async () => {
     const info = pngInfo(await readFile(repoPath("src/og-image.png")));
@@ -75,17 +88,47 @@ describe("graphics copied from the template", () => {
     }
     assert.doesNotMatch(svg, /<path d="M0 (?!0H)[\d.]+H1080"\/>/, "no unanimated horizontal lines left");
   });
+});
 
-  test("wordmark pixels are the template's pixels, coordinate for coordinate", async () => {
-    const pixels = (text) =>
-      [...text.matchAll(/<rect\b([^>]*)\/?>/g)]
-        .map((m) => {
-          const a = Object.fromEntries([...m[1].matchAll(/([\w-]+)="([^"]*)"/g)].map((x) => [x[1], x[2]]));
-          return `${Number(a.x)},${Number(a.y)},${a.width},${a.height},${a.fill.toUpperCase()}`;
-        })
-        .sort();
-    const group = template.match(/<g id="pixel_wordmark"[^>]*>([\s\S]*?)<\/g>/)[1];
-    const svg = await readFile(repoPath("src/wordmark.svg"), "utf8");
-    assert.deepEqual(pixels(svg), pixels(group));
+describe("wordmark from visual/2026_b_logo.svg (replace-logo-and-title-font D1, D2)", () => {
+  let source;
+  let wordmark;
+  before(async () => {
+    source = await readFile(repoPath("visual/2026_b_logo.svg"), "utf8");
+    wordmark = await readFile(repoPath("src/wordmark.svg"), "utf8");
+  });
+
+  test("wordmark shapes are the source logo's shapes, in order", () => {
+    const expected = shapeGeometry(source);
+    assert.ok(expected.length > 0, "source logo has shapes");
+    assert.deepEqual(shapeGeometry(wordmark), expected);
+  });
+
+  test("wordmark colors are the source colors mapped to the palette", () => {
+    const expected = shapeFills(source, (a) => {
+      const rgb = a.style?.match(/fill:(rgb\(\d+,\d+,\d+\))/)?.[1];
+      assert.ok(rgb in LOGO_COLORS, `source color ${rgb} is in the D2 table`);
+      return LOGO_COLORS[rgb];
+    });
+    assert.ok(expected.length > 0, "source logo has filled shapes");
+    assert.deepEqual(shapeFills(wordmark, (a) => a.fill?.toUpperCase()), expected);
+  });
+
+  test("wordmark root is decorative and inline-safe", () => {
+    assert.doesNotMatch(wordmark, /<\?xml/);
+    assert.doesNotMatch(wordmark, /<!DOCTYPE/i);
+    assert.doesNotMatch(wordmark, /\sstyle=/);
+    const root = attributes(wordmark.match(/<svg\b([^>]*)>/)[1]);
+    assert.equal(root["aria-hidden"], "true");
+    assert.equal(root.focusable, "false");
+    assert.equal(wordmark.match(/shape-rendering="crispEdges"/g)?.length ?? 0, 2, "crispEdges on the two Re:LIVE groups only");
+  });
+
+  test("og-card carries the same logo and font (replace-logo-and-title-font D6)", async () => {
+    const card = await readFile(repoPath("tools/og-card.html"), "utf8");
+    assert.ok(card.includes(wordmark.trim()), "og-card inlines src/wordmark.svg as it is");
+    assert.ok(card.includes(GALMURI_CSS_URL), "og-card loads the same Galmuri CSS as the site");
+    assert.ok(!card.includes("Space Mono"), "no Space Mono");
+    assert.ok(!card.includes("fonts.googleapis.com"), "no Google Fonts");
   });
 });

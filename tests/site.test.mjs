@@ -9,6 +9,7 @@ import { join, dirname, resolve, relative, sep } from "node:path";
 
 import { build } from "../tools/build.mjs";
 import { validateProgram } from "../src/validate.mjs";
+import * as render from "../src/render.mjs";
 import {
   repoPath,
   buildInto,
@@ -221,6 +222,17 @@ test("all pages: robots noindex, nofollow", () => {
   }
 });
 
+test("fonts: Galmuri7 from the pinned CDN, no Space Mono (replace-logo-and-title-font D4)", async () => {
+  assert.equal(render.GALMURI_CSS_URL, "https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css");
+  for (const page of PAGES) {
+    assert.ok(site.pages[page].includes(`<link rel="stylesheet" href="${render.GALMURI_CSS_URL}">`), `${page} links the Galmuri CSS`);
+  }
+  for (const file of await filesUnder(site.outDir)) {
+    const body = await readFile(file, "latin1");
+    assert.ok(!body.includes("Space Mono") && !body.includes("Space+Mono"), `${file} has no Space Mono`);
+  }
+});
+
 test("all pages: no <script>", () => {
   for (const page of PAGES) assert.doesNotMatch(site.pages[page], /<script\b/i, page);
 });
@@ -387,6 +399,50 @@ test("css: backdrop loops without a seam", async () => {
     assert.ok(duration, `${layer.el} sets animation-duration in seconds`);
     const speed = shift / Number(duration[1]);
     assert.ok(Math.abs(speed - layer.speed) < 0.01, `${layer.el} drifts ${layer.speed.toFixed(2)}px/s (D1), got ${speed}`);
+  }
+});
+
+test("css: title rules use Galmuri7 at whole-pixel sizes (replace-logo-and-title-font D5)", async () => {
+  const css = await readFile(repoPath("src/styles.css"), "utf8");
+  const rules = cssRules(css);
+  const TITLE_CLASSES = ["lock-mark", "date", "time-venue", "banner", "page-title", "card-name"];
+  const DISPLAY = /font-family:\s*var\(--font-display\)/;
+
+  const root = rules.filter((r) => r.selector === ":root").map((r) => r.body).join("");
+  assert.match(root, /--font-display:\s*"Galmuri7"/, "--font-display starts with Galmuri7");
+
+  const desktop = splitMedia(css, "(min-width: 900px)");
+  const narrow = cssRules(desktop.outside);
+  for (const cls of TITLE_CLASSES) {
+    assert.ok(
+      narrow.some((r) => r.selector === `.${cls}` && DISPLAY.test(r.body)),
+      `.${cls} uses var(--font-display)`,
+    );
+  }
+  assert.ok(
+    cssRules(desktop.inside).some((r) => r.selector === ".page-subtitle" && DISPLAY.test(r.body)),
+    ".page-subtitle from 900px uses var(--font-display)",
+  );
+
+  // Every rule whose selector ends in a title class, or that sets the display font, in any @media.
+  const endsInTitleClass = (selector) =>
+    selector.split(",").some((part) => TITLE_CLASSES.includes(part.trim().match(/\.([\w-]+)$/)?.[1]));
+  const targets = rules.filter((r) => endsInTitleClass(r.selector) || /var\(--font-display\)/.test(r.body));
+  assert.ok(targets.length > TITLE_CLASSES.length, "title rules found in and outside @media");
+  for (const { selector, body } of targets) {
+    for (const [, prop, raw] of body.matchAll(/([\w-]+)\s*:\s*([^;]+);/g)) {
+      const value = raw.trim();
+      if (prop === "font-size") {
+        const px = value.match(/^(\d+)px$/);
+        assert.ok(px && Number(px[1]) % 8 === 0, `${selector} font-size ${value} is a multiple of 8px`);
+      } else if (prop === "line-height") {
+        assert.match(value, /^\d+px$/, `${selector} line-height ${value} is whole px`);
+      } else if (prop === "font-weight") {
+        assert.equal(value, "400", `${selector} font-weight`);
+      } else if (prop === "letter-spacing") {
+        assert.match(value, /^(?:0|\d+px)$/, `${selector} letter-spacing ${value} is 0 or whole px`);
+      }
+    }
   }
 });
 

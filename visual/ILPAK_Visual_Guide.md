@@ -18,9 +18,9 @@ ILPAK의 연말 결산을 오래된 서버의 재가동과 아카이브 복구�
 녹색 계열만 사용한다. 본문과 보조 라벨은 밝은 녹색 또는 연녹색, 강조는 Phosphor Green, 팝업 바디는 System Black 계열. 화면이 밝게 번지지 않도록 글자 주변 발광은 최소화한다. RGB/sRGB. 디자인 토큰은 `design_tokens.json`에도 제공한다.
 
 ## 3. 타이포그래피
-- 로고: 굵은 5×7 픽셀 그리드 기반 커스텀 레터링. `ILPAK` / `RE:LIVE` / `2026` 세 줄 중앙 정렬. SVG 로고는 도형으로 구성되어 폰트 설치 없이 유지된다.
+- 로고: `visual/2026_b_logo.svg`. 윗줄 `ILPAK Year-End Party 2026`(고정폭 윤곽 글자)과 아랫줄 픽셀 블록 `Re:LIVE`. 웹에서는 `Re:LIVE`를 Phosphor Green `#70FF9D`, 윗줄을 Terminal White `#D5FFE0`으로 쓴다. SVG 로고는 도형으로 구성되어 폰트 설치 없이 유지된다.
 - 슬로건: IBM Plex Mono 계열, 대문자와 넓은 자간.
-- 날짜/행동 유도: Space Mono Bold 계열, 굵고 또렷한 모노스페이스.
+- 날짜/행동 유도/제목: 갈무리7(Galmuri7) 픽셀 글꼴, Regular. 픽셀이 번지지 않게 8px 배수 크기로 쓴다.
 - 터미널: VT323, Pixel Operator 계열 또는 가독성 있는 고정폭 글꼴.
 - SVG 템플릿의 편집 가능한 텍스트에는 DejaVu Sans Mono / monospace 대체 서체를 사용했다. 폰트 파일은 포함하지 않는다. 설치 환경에 따라 대체 서체로 표시될 수 있다.
 - 영어만 사용. 파일명은 정확한 대소문자·밑줄·확장자를 유지한다.
