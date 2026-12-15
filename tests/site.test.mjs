@@ -310,6 +310,26 @@ test("all pages: titles and Open Graph tags", () => {
   }
 });
 
+// move-to-org-pages: the public address is the organization site's root. The expected values are
+// written out in full, not built from PAGE_PATHS, so a slip in joining the page path is caught too.
+test("all pages: public address is https://ilpak-relive.github.io/", () => {
+  assert.equal(event.siteUrl, "https://ilpak-relive.github.io/");
+  const OG_URL = {
+    main: "https://ilpak-relive.github.io/",
+    lineup: "https://ilpak-relive.github.io/lineup/",
+    timetable: "https://ilpak-relive.github.io/timetable/",
+  };
+  for (const page of ["main", "lineup", "timetable"]) {
+    const html = site.pages[page];
+    assert.equal(metaContent(html, "property", "og:url"), OG_URL[page], `${page} og:url`);
+    assert.equal(
+      metaContent(html, "property", "og:image"),
+      "https://ilpak-relive.github.io/assets/og-image.png",
+      `${page} og:image`,
+    );
+  }
+});
+
 test("all pages: robots noindex, nofollow", () => {
   for (const page of PAGES) {
     assert.equal(metaContent(site.pages[page], "name", "robots"), "noindex, nofollow", page);

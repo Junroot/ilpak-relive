@@ -1,5 +1,5 @@
 {
-  "siteUrl": "https://junroot.github.io/ilpak-relive/",
+  "siteUrl": "https://ilpak-relive.github.io/",
   "stages": [
     { "id": "ROOT", "channel": "CH_01" },
     { "id": "HASSIUM", "channel": "CH_02" }
