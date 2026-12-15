@@ -69,6 +69,7 @@ function head(ctx, title) {
 <meta property="og:description" content="${esc(OG_DESCRIPTION)}">
 <meta property="og:url" content="${esc(ctx.pageUrl)}">
 <meta property="og:image" content="${esc(`${ctx.siteUrl}assets/og-image.png`)}">
+<link rel="icon" type="image/svg+xml" href="${esc(`${ctx.root}assets/favicon.svg`)}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="${esc(FONTS_URL)}">

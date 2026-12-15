@@ -306,6 +306,37 @@ test("all pages: robots noindex, nofollow", () => {
   }
 });
 
+// add-favicon: the tab icon is the CRT desktop's CHIIKAWA.BMP icon, linked relatively so a subpath deploy finds it.
+const FAVICON_HREF = { main: "assets/favicon.svg", lineup: "../assets/favicon.svg", timetable: "../assets/favicon.svg" };
+/** Every <link> whose rel names an icon ("icon", "shortcut icon", "apple-touch-icon", ...). */
+const iconLinks = (html) => [...html.matchAll(/<link\b[^>]*\brel="[^"]*icon[^"]*"[^>]*>/gi)].map((m) => m[0]);
+
+test("all pages: one SVG favicon link, relative to the page (add-favicon)", () => {
+  for (const page of PAGES) {
+    assert.deepEqual(
+      iconLinks(site.pages[page]),
+      [`<link rel="icon" type="image/svg+xml" href="${FAVICON_HREF[page]}">`],
+      `${page} has exactly one icon link`,
+    );
+  }
+});
+
+test("all pages: every favicon link resolves to the same built assets/favicon.svg (add-favicon)", async () => {
+  const favicon = join(site.outDir, "assets/favicon.svg");
+  for (const page of PAGES) {
+    const [link] = iconLinks(site.pages[page]);
+    const href = link?.match(/\bhref="([^"]*)"/)?.[1];
+    assert.ok(href, `${page} has an icon link with an href`);
+    assert.equal(resolve(dirname(join(site.outDir, PAGE_FILES[page])), href), favicon, `${page}: ${href}`);
+  }
+  await stat(favicon).catch(() => assert.fail(`${favicon} does not exist`));
+});
+
+test("assets: favicon.svg is src/icons/mascot.svg byte for byte (add-favicon)", async () => {
+  const built = await readFile(join(site.outDir, "assets/favicon.svg"));
+  assert.ok(built.equals(await readFile(repoPath("src/icons/mascot.svg"))), "favicon.svg matches the CRT icon file");
+});
+
 test("fonts: Galmuri7 from the pinned CDN, no Space Mono (replace-logo-and-title-font D4)", async () => {
   assert.equal(render.GALMURI_CSS_URL, "https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css");
   for (const page of PAGES) {

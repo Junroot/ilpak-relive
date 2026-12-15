@@ -27,6 +27,7 @@ const SVGS = {
 const ASSETS = [
   { from: "src/styles.css", to: "assets/styles.css" },
   { from: "src/og-image.png", to: "assets/og-image.png" },
+  { from: "src/icons/mascot.svg", to: "assets/favicon.svg" }, // add-favicon: the CRT's CHIIKAWA.BMP icon, unchanged
 ];
 
 // Folders build() must never delete, even when --out points at them by mistake.
