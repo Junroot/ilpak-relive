@@ -10,7 +10,7 @@ export function escapeHtml(text) {
   return String(text).replace(/[&<>"']/g, (ch) => HTML_ESCAPES[ch]);
 }
 
-const EVENT_NAME = "ILPAK RE:LIVE 2026";
+const EVENT_NAME = "ILPAK Re:LIVE 2026";
 const DATE = "2026.12.27 SUN";
 const EVENT_LINE = "2026.12.27 SUN // 19:00 KST // DISCORD";
 const OG_DESCRIPTION = "2026.12.27 SUN 19:00 KST // ONLINE ON DISCORD";

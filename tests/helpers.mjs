@@ -49,12 +49,12 @@ export const TIME_VENUE = "19:00 KST // ONLINE ON DISCORD";
 export const INVITE = "INVITE LINK: CHECK THE GROUP CHAT";
 export const FOOTER = ["NO GRADUATION FROM ILPAK.", "2026.12.27 SUN // 19:00 KST // DISCORD"];
 export const STAGE_LABELS = ["ROOT // CH_01", "HASSIUM // CH_02"];
-export const EVENT_NAME = "ILPAK RE:LIVE 2026";
+export const EVENT_NAME = "ILPAK Re:LIVE 2026";
 export const OG_DESCRIPTION = "2026.12.27 SUN 19:00 KST // ONLINE ON DISCORD";
 export const TITLES = {
-  main: "ILPAK RE:LIVE 2026",
-  lineup: "LINEUP // ILPAK RE:LIVE 2026",
-  timetable: "TIMETABLE // ILPAK RE:LIVE 2026",
+  main: "ILPAK Re:LIVE 2026",
+  lineup: "LINEUP // ILPAK Re:LIVE 2026",
+  timetable: "TIMETABLE // ILPAK Re:LIVE 2026",
 };
 export const PAGE_PATHS = { main: "", lineup: "lineup/", timetable: "timetable/" };
 
