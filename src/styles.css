@@ -576,7 +576,7 @@ svg {
 }
 
 .term-gap {
-  padding-top: var(--gutter-xs);
+  margin-top: var(--gutter-xs);
 }
 
 .progress {
@@ -1091,7 +1091,12 @@ a.window .lock-label {
   overflow-wrap: anywhere;
 }
 
-/* ------------------------------------------------------------------ boot animation (D11) */
+/* ------------------------------------------------------------------ main CRT boot and idle motion (animate-main-crt D2–D6) */
+
+/* render.mjs writes each part's --boot-delay (and for typed lines --boot-steps, --boot-duration) inline
+   (D2). var() goes only in animation longhands on element rules, never inside @keyframes (Safari, D9).
+   Every resting style is the finished screen, so reduced motion, no animation support and the end of
+   the boot all show the same thing (D8). */
 
 @keyframes boot-in {
   from {
@@ -1104,35 +1109,219 @@ a.window .lock-label {
 }
 
 .boot {
-  animation: boot-in 100ms steps(2, end) backwards;
+  animation-name: boot-in;
+  animation-duration: 100ms;
+  animation-timing-function: steps(2, end);
+  animation-delay: var(--boot-delay);
+  animation-fill-mode: backwards;
 }
 
-.boot-2 {
-  animation-delay: 0.25s;
+/* D4: the screen clips its overlays, and isolation keeps their z-index inside it. A z-index is needed
+   because the typed lines are positioned and would otherwise paint over the overlays. */
+.crt-screen {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
 }
 
-.boot-3 {
-  animation-delay: 0.5s;
+/* Power-on: a bright line across the middle opens to the full screen once, then fades away. */
+.crt-screen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background-color: var(--on-surface);
+  opacity: 0;
+  pointer-events: none;
+  animation: crt-power-on 450ms ease-out;
 }
 
-.boot-4 {
-  animation-delay: 0.75s;
+@keyframes crt-power-on {
+  0% {
+    opacity: 1;
+    transform: scaleY(0.02);
+  }
+
+  40% {
+    opacity: 0.6;
+    transform: scaleY(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scaleY(1);
+  }
 }
 
-.boot-5 {
-  animation-delay: 1s;
+/* D3: each line shrinks to its text; the inner span is uncovered one monospace character per step.
+   clip-path does not change the layout, so the boxes keep their size from start to end. */
+.term-typed {
+  position: relative;
+  align-self: flex-start;
 }
 
-.boot-6 {
-  animation-delay: 1.25s;
+.term-text {
+  display: inline-block;
+  animation-name: type-in;
+  animation-duration: var(--boot-duration);
+  animation-timing-function: steps(var(--boot-steps), end);
+  animation-delay: var(--boot-delay);
+  animation-fill-mode: backwards;
 }
 
-.boot-7 {
-  animation-delay: 1.5s;
+@keyframes type-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0 0 0 0);
+  }
 }
 
-.boot-8 {
-  animation-delay: 1.75s;
+/* The caret sits on the outer line (the span's clip-path would cut it) and takes the same steps, so it
+   stays right after the last shown character. With no fill mode it is hidden before and after. */
+.term-typed::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 0.6em;
+  background-color: var(--primary);
+  opacity: 0;
+  pointer-events: none;
+  animation-name: caret-run;
+  animation-duration: var(--boot-duration);
+  animation-timing-function: steps(var(--boot-steps), end);
+  animation-delay: var(--boot-delay);
+}
+
+@keyframes caret-run {
+  from {
+    left: 0;
+    opacity: 1;
+  }
+
+  to {
+    left: 100%;
+    opacity: 1;
+  }
+}
+
+/* D5: a filled segment looks like an empty one (.seg-off colors) until its turn. An inset box-shadow
+   draws the 1px edge without touching the box size. */
+.seg-on {
+  animation-name: seg-fill;
+  animation-duration: 100ms;
+  animation-timing-function: step-end;
+  animation-delay: var(--boot-delay);
+  animation-fill-mode: backwards;
+}
+
+@keyframes seg-fill {
+  from {
+    background-color: #103924;
+    box-shadow: inset 0 0 0 1px #38754D;
+  }
+
+  to {
+    background-color: #103924;
+    box-shadow: inset 0 0 0 1px #38754D;
+  }
+}
+
+/* D6, D7: after the boot the CRT keeps going. These start with the page and never stop. Anything that
+   blinks writes 0% and 100% and runs step-end, and turns on at most three times in any second. */
+
+/* Block cursor after 70%: on 0.5s, off 0.5s. It is in the box from the start, so only opacity changes,
+   and it shows up with 70% because .progress-value is transparent until then. */
+.progress-value::after {
+  content: "";
+  display: inline-block;
+  width: 0.6em;
+  height: 1em;
+  margin-left: 4px;
+  vertical-align: -0.15em;
+  background-color: var(--primary);
+  animation: cursor-blink 1s step-end infinite;
+}
+
+@keyframes cursor-blink {
+  0% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Activity LED: on at 0ms, 300ms and 1200ms of every 2s, like a disk light. */
+.led-activity {
+  animation: led-activity 2s step-end infinite;
+}
+
+@keyframes led-activity {
+  0% {
+    background-color: #70FF9D;
+  }
+
+  5% {
+    background-color: #38754D;
+  }
+
+  15% {
+    background-color: #70FF9D;
+  }
+
+  20% {
+    background-color: #38754D;
+  }
+
+  60% {
+    background-color: #70FF9D;
+  }
+
+  67.5% {
+    background-color: #38754D;
+  }
+
+  100% {
+    background-color: #38754D;
+  }
+}
+
+/* Scan band: a quarter of the screen high, from just above the screen to just below it
+   (500% of its own height = screen + band). Faint enough to read the 11px text through it. */
+.crt-screen::after {
+  content: "";
+  position: absolute;
+  top: -25%;
+  right: 0;
+  left: 0;
+  height: 25%;
+  z-index: 1;
+  background-image: linear-gradient(to bottom, transparent, var(--primary), transparent);
+  opacity: 0;
+  pointer-events: none;
+  animation: crt-scan 6s linear infinite;
+}
+
+@keyframes crt-scan {
+  from {
+    opacity: 0.08;
+    transform: translateY(0);
+  }
+
+  to {
+    opacity: 0.08;
+    transform: translateY(500%);
+  }
 }
 
 /* ------------------------------------------------------------------ desktop (Stitch split_layout) */
@@ -1529,8 +1718,17 @@ a.window .lock-label {
   }
 }
 
+/* animate-main-crt D8: one rule stops every animation and shows the finished screen (the resting styles).
+   Keep this block at the very end of the file so it wins over the rules above. */
 @media (prefers-reduced-motion: reduce) {
   .boot,
+  .term-text,
+  .term-typed::after,
+  .seg-on,
+  .progress-value::after,
+  .led-activity,
+  .crt-screen::before,
+  .crt-screen::after,
   .floor-row,
   .dots::before,
   .dots::after {

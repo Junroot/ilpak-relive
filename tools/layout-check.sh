@@ -4,6 +4,9 @@
 # With Galmuri7 loaded, the main page date fits on one line at every width (replace-logo-and-title-font D8).
 # Also the animated backdrop (animate-backdrop D8): at 1280px the floor rows loop without a seam, and
 # the floor rows and dot layers animate, or all stop when reduced motion is on.
+# And the main CRT (animate-main-crt D10): at 1280px its eight animations run (three loop, the boot ends
+# between 4s and 6s) or all stop under reduced motion; at 360 and 1280px nothing moves while the boot runs
+# (paused at 0, 1500, 4500, 6000ms) and 6000ms shows the finished screen; every typed line fits on one line.
 # Needs local Chrome; CI does not run this. Extra Chrome flags can go in CHROME_FLAGS, e.g. to block
 # the font hosts and check the fallback fonts:
 #   CHROME_FLAGS='--host-resolver-rules=MAP fonts.googleapis.com ~NOTFOUND,MAP fonts.gstatic.com ~NOTFOUND,MAP cdn.jsdelivr.net ~NOTFOUND'
@@ -67,6 +70,26 @@ for r in data["results"]:
         else:
             detail = "max gap %.3fpx at 1999ms (limit 0.5px), row 1 travels %.1fpx" % (s["maxGap"], s["travel"])
         print("%-5s %-28s %5dpx floor seam: %s" % ("ok" if s["ok"] else "FAIL", r["page"], r["width"], detail))
+for r in data["results"]:
+    c = r.get("crt")
+    if c:
+        missing = (", missing " + " ".join(c["missing"])) if c["missing"] else ""
+        boot = "boot ends at %.0fms (4000-6000)" % c["bootEnd"] if c["bootEnd"] is not None else "no boot animation found"
+        print("%-5s %-28s %5dpx CRT: reduced motion %s, animation off on %d/%d, looping %d/%d, %s%s" % ("ok" if c["ok"] else "FAIL", r["page"], r["width"], "on" if c["reduced"] else "off", c["off"], c["total"], c["looping"], c["loops"], boot, missing))
+    b = r.get("bootLayout")
+    if b:
+        f = b["finished"]
+        missing = (", missing " + " ".join(b["missing"])) if b["missing"] else ""
+        start = "at 0ms text hidden %d/7; " % b["hiddenAtStart"] if b["paused"] else ""
+        print("%-5s %-28s %5dpx boot layout: max shift %.2fpx over %s ms (limit 0.5px), %d animations paused; %sat 6000ms text shown %d/%d, segments filled %d/%d, progress and 70%% shown %d/%d, carets hidden %d/%d, power-on cover %s%s" % (
+            "ok" if b["ok"] else "FAIL", r["page"], r["width"], b["maxShift"], "/".join(str(t) for t in b["times"]), b["paused"], start,
+            f["textShown"], f["lines"], f["segmentsFilled"], f["segments"], f["bootShown"], f["boots"], f["caretsHidden"], f["carets"],
+            "hidden" if f["coverHidden"] else "VISIBLE", missing))
+for r in data["results"]:
+    t = r.get("terminalLines")
+    if t is not None:
+        ok = len(t) == 7 and all(n == 1 for n in t)
+        print("%-5s %-28s %5dpx terminal: %d typed lines, text lines each %s" % ("ok" if ok else "FAIL", r["page"], r["width"], len(t), t))
 print("fonts loaded: " + ", ".join(data["results"][0]["fontsLoaded"]) if data["results"][0]["fontsLoaded"] else "fonts loaded: none (fallback fonts)")
 print("PASS" if data["pass"] else "FAIL")
 sys.exit(0 if data["pass"] else 1)

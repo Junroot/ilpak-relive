@@ -78,9 +78,121 @@
     return { skipped: false, maxGap, travel, ok: maxGap <= 0.5 };
   }
 
+  // animate-main-crt D8, D10: every CRT animation, as [selector, pseudo-element].
+  const CRT_TARGETS = [
+    [".boot", null],
+    [".term-text", null],
+    [".term-typed", "::after"],
+    [".seg-on", null],
+    [".progress-value", "::after"],
+    [".led-activity", null],
+    [".crt-screen", "::before"],
+    [".crt-screen", "::after"],
+  ];
+  const CRT_LOOPS = [".progress-value::after", ".led-activity", ".crt-screen::after"];
+  const BOOT_BOXES = [".computer", ".windows", ".files", ".date-block", ".crt-screen"];
+  const BOOT_TIMES = [0, 1500, 4500, 6000];
+
+  // animate-main-crt D10: the CRT animations run with the delays render.mjs wrote (var() resolved in a
+  // real browser), the idle ones loop, and all of them stop when reduced motion is on.
+  // `animations` is doc.getAnimations() taken right after load, before any boot animation finished.
+  function crt(frame, animations) {
+    const win = frame.contentWindow;
+    const doc = frame.contentDocument;
+    const reduced = win.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const found = CRT_TARGETS.map(([selector, pseudo]) => {
+      const el = doc.querySelector(selector);
+      return { name: selector + (pseudo ?? ""), style: el ? win.getComputedStyle(el, pseudo) : null };
+    });
+    const missing = found.filter((f) => !f.style).map((f) => f.name);
+    const off = found.filter((f) => f.style && f.style.animationName === "none").length;
+    const looping = CRT_LOOPS.filter((name) => found.find((f) => f.name === name).style?.animationIterationCount === "infinite").length;
+    const finite = animations.filter((a) => a.effect.getComputedTiming().iterations !== Infinity);
+    const bootEnd = finite.length ? Math.max(...finite.map((a) => a.effect.getComputedTiming().endTime)) : null;
+    const ok =
+      missing.length === 0 &&
+      (reduced
+        ? off === found.length && finite.length === 0
+        : off === 0 && looping === CRT_LOOPS.length && bootEnd !== null && bootEnd >= 4000 && bootEnd <= 6000);
+    return { reduced, total: found.length, missing, off, looping, loops: CRT_LOOPS.length, finite: finite.length, bootEnd, ok };
+  }
+
+  // animate-main-crt D3–D5, D8: with every animation paused at several times from 0 to 6000ms the boxes
+  // around and inside the CRT do not move, and at 6000ms the CRT shows the finished screen.
+  function bootLayout(frame, animations) {
+    const win = frame.contentWindow;
+    const doc = frame.contentDocument;
+    const boxes = () =>
+      BOOT_BOXES.map((selector) => {
+        const el = doc.querySelector(selector);
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return [r.left, r.top, r.width, r.height];
+      });
+    for (const a of animations) a.pause();
+    const at = (time) => {
+      for (const a of animations) a.currentTime = time;
+      return boxes();
+    };
+    const all = (selector, pseudo, prop) => [...doc.querySelectorAll(selector)].map((el) => win.getComputedStyle(el, pseudo)[prop]);
+    let hiddenAtStart = null;
+    const samples = BOOT_TIMES.map((time) => {
+      const sample = at(time);
+      // At 0ms the typing has not started: shows the clock really moved (skipped when nothing animates).
+      if (time === 0) hiddenAtStart = all(".term-text", null, "clipPath").filter((v) => v !== "none").length;
+      return sample;
+    });
+    const missing = BOOT_BOXES.filter((_, i) => samples[0][i] === null);
+    let maxShift = 0;
+    for (const sample of samples.slice(1)) {
+      sample.forEach((box, i) => {
+        if (box && samples[0][i]) box.forEach((v, k) => (maxShift = Math.max(maxShift, Math.abs(v - samples[0][i][k]))));
+      });
+    }
+    // The clock now stands at the last time, 6000ms: the finished screen.
+    const finished = {
+      textShown: all(".term-text", null, "clipPath").filter((v) => v === "none").length,
+      lines: doc.querySelectorAll(".term-text").length,
+      segmentsFilled: all(".seg-on", null, "backgroundColor").filter((v) => v === "rgb(112, 255, 157)").length,
+      segments: doc.querySelectorAll(".seg-on").length,
+      bootShown: all(".boot", null, "opacity").filter((v) => v === "1").length,
+      boots: doc.querySelectorAll(".boot").length,
+      caretsHidden: all(".term-typed", "::after", "opacity").filter((v) => v === "0").length,
+      carets: doc.querySelectorAll(".term-typed").length,
+      coverHidden: all(".crt-screen", "::before", "opacity").every((v) => v === "0"),
+    };
+    const ok =
+      missing.length === 0 &&
+      maxShift <= 0.5 &&
+      finished.lines === 7 &&
+      finished.textShown === 7 &&
+      finished.segments === 7 &&
+      finished.segmentsFilled === 7 &&
+      finished.boots === 2 &&
+      finished.bootShown === 2 &&
+      finished.carets === 7 &&
+      finished.caretsHidden === 7 &&
+      finished.coverHidden &&
+      (animations.length === 0 || hiddenAtStart === 7);
+    return { times: BOOT_TIMES, paused: animations.length, hiddenAtStart, missing, maxShift, finished, ok };
+  }
+
+  // animate-main-crt RF1: each typed terminal line is on one line (distinct line tops of its text).
+  function terminalLines(doc) {
+    return [...doc.querySelectorAll(".term-text")].map((el) => {
+      const range = doc.createRange();
+      range.selectNodeContents(el);
+      return new Set([...range.getClientRects()].map((r) => Math.round(r.top * 10) / 10)).size;
+    });
+  }
+
   async function measure(page, width) {
     const frame = await load(page, width);
     const doc = frame.contentDocument;
+    // Take the main page's animations before the boot can finish; finished ones drop out of getAnimations().
+    const isMain = page === PAGES[0];
+    const animations = isMain && (width === 360 || width === 1280) ? doc.getAnimations() : null;
+    if (animations) for (const a of animations) a.pause();
     await Promise.race([doc.fonts.ready, new Promise((r) => setTimeout(r, 4000))]);
     const root = doc.documentElement;
     const fonts = {};
@@ -120,7 +232,10 @@
       timeVenueBreak,
       dateLines,
       backdrop: width === 1280 ? motion(frame) : null,
-      seam: page === PAGES[0] && width === 1280 ? seam(frame) : null,
+      crt: isMain && width === 1280 ? crt(frame, animations) : null,
+      bootLayout: animations ? bootLayout(frame, animations) : null,
+      terminalLines: isMain ? terminalLines(doc) : null,
+      seam: isMain && width === 1280 ? seam(frame) : null,
       fontsLoaded:[...doc.fonts].filter((f) => f.status === "loaded").map((f) => f.family).filter((v, i, a) => a.indexOf(v) === i),
     };
   }
@@ -141,9 +256,16 @@
     const datesOk = results
       .filter((r) => r.page === PAGES[0] && r.fontsLoaded.includes("Galmuri7"))
       .every((r) => r.dateLines === 1);
+    // animate-main-crt D10: CRT animation state at 1280px, the boot layout at 360 and 1280px, and every
+    // typed line on one line at all five widths.
+    const crtChecks = results.filter((r) => r.crt).map((r) => r.crt);
+    const bootChecks = results.filter((r) => r.bootLayout).map((r) => r.bootLayout);
+    const mainResults = results.filter((r) => r.page === PAGES[0]);
+    const crtOk = crtChecks.length === 1 && crtChecks[0].ok && bootChecks.length === 2 && bootChecks.every((c) => c.ok);
+    const terminalOk = mainResults.every((r) => r.terminalLines.length === 7 && r.terminalLines.every((n) => n === 1));
     document.getElementById("result").textContent = JSON.stringify({
       results,
-      pass: noScroll && readable && backdropOk && datesOk,
+      pass: noScroll && readable && backdropOk && datesOk && crtOk && terminalOk,
     });
   })().catch((err) => {
     document.getElementById("result").textContent = JSON.stringify({ error: String(err), pass: false });

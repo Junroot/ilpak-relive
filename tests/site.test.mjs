@@ -27,6 +27,7 @@ import {
   pageText,
   textNodes,
   innerOf,
+  decodeEntities,
   metaContent,
   allowedColors,
   disallowedHex,
@@ -71,23 +72,53 @@ function cssRules(css) {
   }));
 }
 
-/** Property names declared in a block of CSS text. */
-const declaredProperties = (text) => [...text.matchAll(/([\w-]+)\s*:/g)].map((m) => m[1]);
-
-/** Splits CSS into the inside of `@media <query> { … }` (braces counted) and everything else. */
-function splitMedia(css, query) {
-  const clean = withoutComments(css);
-  const at = clean.indexOf(`@media ${query} {`);
-  assert.ok(at > -1, `@media ${query} present`);
+/** The block of the at-rule starting at index `at` of comment-free CSS (braces counted): its inside and its end. */
+function atRuleBlock(clean, at) {
   const open = clean.indexOf("{", at);
   let depth = 0;
   for (let i = open; i < clean.length; i += 1) {
     if (clean[i] === "{") depth += 1;
-    else if (clean[i] === "}" && (depth -= 1) === 0) {
-      return { inside: clean.slice(open + 1, i), outside: clean.slice(0, at) + clean.slice(i + 1) };
-    }
+    else if (clean[i] === "}" && (depth -= 1) === 0) return { inside: clean.slice(open + 1, i), end: i + 1 };
   }
-  assert.fail(`@media ${query} is not closed`);
+  assert.fail(`${clean.slice(at, open)} is not closed`);
+}
+
+/** Splits CSS into the inside of `@media <query> { … }` and everything else. */
+function splitMedia(css, query) {
+  const clean = withoutComments(css);
+  const at = clean.indexOf(`@media ${query} {`);
+  assert.ok(at > -1, `@media ${query} present`);
+  const { inside, end } = atRuleBlock(clean, at);
+  return { inside, outside: clean.slice(0, at) + clean.slice(end) };
+}
+
+/** Declarations of a block of CSS text as a Map, values with whitespace collapsed (a later one wins). */
+function declarationsOf(body) {
+  const map = new Map();
+  for (const [, prop, value] of body.matchAll(/([\w-]+)\s*:\s*([^;]+);/g)) map.set(prop, value.trim().replace(/\s+/g, " "));
+  return map;
+}
+
+/** Declarations of every rule with exactly this selector, in any @media, in source order. */
+const declarations = (rules, selector) =>
+  declarationsOf(rules.filter((r) => r.selector === selector).map((r) => r.body).join("\n"));
+
+/** Every `@keyframes` as name → { inside, stops: [{ stop, decls }] }, stops as written ("0%", "to"). */
+function keyframesOf(css) {
+  const clean = withoutComments(css);
+  const out = new Map();
+  for (const m of clean.matchAll(/@keyframes\s+([\w-]+)\s*\{/g)) {
+    const { inside } = atRuleBlock(clean, m.index);
+    out.set(m[1], { inside, stops: cssRules(inside).map((r) => ({ stop: r.selector, decls: declarationsOf(r.body) })) });
+  }
+  return out;
+}
+
+/** "450ms" or "2s" → ms; the first time in a value such as an `animation` shorthand. */
+function timeMs(value) {
+  const m = value.match(/(?:^|\s)([\d.]+)(ms|s)\b/);
+  assert.ok(m, `a time in "${value}"`);
+  return Number(m[1]) * (m[2] === "s" ? 1000 : 1);
 }
 
 // ---------------------------------------------------------------- main page
@@ -103,6 +134,11 @@ test("main: progress bar has 7 of 10 segments filled", () => {
   assert.equal(bar.match(/class="seg seg-on"/g)?.length, 7);
   assert.equal(bar.match(/class="seg seg-off"/g)?.length, 3);
   assert.match(site.pages.main, /role="progressbar" aria-valuenow="70"/);
+  // animate-main-crt D6: the dark LED is the activity light, the bright one stays on.
+  assert.ok(
+    site.pages.main.includes('<span class="led led-activity"></span><span class="led led-on"></span>'),
+    "activity LED, then power LED",
+  );
 });
 
 test("main: time, venue and invite lines", () => {
@@ -148,9 +184,57 @@ test("main: LINEUP.EXE stays locked", () => {
   assert.ok(!text.main.includes("ACCESS GRANTED"));
 });
 
-test("main: terminal lines and progress bar appear one after another (D11)", () => {
-  const steps = [...site.pages.main.matchAll(/class="[^"]*\bboot boot-(\d)\b[^"]*"/g)].map((m) => Number(m[1]));
-  assert.deepEqual(steps, [1, 2, 3, 4, 5, 6, 7, 8]);
+/** The boot times render.mjs writes into the main page (animate-main-crt D2), in ms. */
+function bootTimelineOf(html) {
+  const lines = [
+    ...html.matchAll(
+      /<p class="term[^"]*\bterm-typed" style="--boot-delay: (\d+)ms; --boot-steps: (\d+); --boot-duration: (\d+)ms"><span class="term-text">([^<]*)<\/span><\/p>/g,
+    ),
+  ].map((m) => ({ delay: Number(m[1]), steps: Number(m[2]), duration: Number(m[3]), text: decodeEntities(m[4]) }));
+  const one = (re) => {
+    const all = [...html.matchAll(re)];
+    assert.equal(all.length, 1, `one match for ${re}`);
+    return Number(all[0][1]);
+  };
+  return {
+    lines,
+    progress: one(/<div class="progress boot" style="--boot-delay: (\d+)ms">/g),
+    segments: [...html.matchAll(/<span class="seg seg-on" style="--boot-delay: (\d+)ms"><\/span>/g)].map((m) => Number(m[1])),
+    value: one(/<span class="term progress-value boot" style="--boot-delay: (\d+)ms">70%<\/span>/g),
+  };
+}
+
+test("main: CRT boot timeline (animate-main-crt D2)", async () => {
+  const html = site.pages.main;
+  const boot = bootTimelineOf(html);
+  const rules = cssRules(await site.read("assets/styles.css"));
+  const powerOn = timeMs(declarations(rules, ".crt-screen::before").get("animation") ?? "");
+  const segFill = timeMs(declarations(rules, ".seg-on").get("animation-duration") ?? "");
+  const bootIn = timeMs(declarations(rules, ".boot").get("animation-duration") ?? "");
+  assert.ok(boot.lines[0]?.delay >= powerOn, `typing starts after the ${powerOn}ms power-on`);
+
+  assert.deepEqual(boot.lines.map((l) => l.text), GUIDE_COPY.slice(7, 14), "seven typed lines in guide order");
+  for (const [i, line] of boot.lines.entries()) {
+    assert.equal(line.steps, [...line.text].length, `${line.text}: one step per character`);
+    assert.equal(line.duration, line.steps * 18, `${line.text}: 18ms per character`);
+    if (i > 0) {
+      const before = boot.lines[i - 1];
+      assert.ok(line.delay > before.delay + before.duration, `${line.text} starts after the line above ends`);
+    }
+  }
+  const last = boot.lines.at(-1);
+  assert.ok(boot.progress > last.delay + last.duration, "progress row after the last line ends");
+
+  assert.equal(boot.segments.length, 7, "seven filled segments carry a delay");
+  assert.ok(boot.segments[0] > boot.progress, "first segment fills after the progress row appears");
+  for (let i = 1; i < boot.segments.length; i += 1) {
+    assert.ok(boot.segments[i] > boot.segments[i - 1], `segment ${i + 1} fills after segment ${i}`);
+  }
+  assert.ok(boot.value > boot.segments.at(-1), "70% after the last segment");
+  assert.ok(boot.value >= boot.segments.at(-1) + segFill, "70% after the last segment has filled");
+  assert.ok(boot.value + bootIn <= 6000, `boot ends by 6s (${boot.value + bootIn}ms)`);
+
+  assert.doesNotMatch(html, /class="[^"]*\bboot-\d/, "no boot-<k> classes");
 });
 
 // ---------------------------------------------------------------- lineup page
@@ -307,24 +391,175 @@ test("css: prefers-reduced-motion turns the animation off", async () => {
   assert.match(block[1], /animation:\s*none/);
   assert.match(css, /animation-fill-mode:\s*backwards|animation:[^;]*\bbackwards\b/);
 
-  // animate-backdrop D7: repeating animation only on the backdrop, never on the page body.
-  const looping = cssRules(css).filter((r) => /\binfinite\b/.test(r.body)).map((r) => r.selector);
-  const backdropOnly = [".floor-row", ".dots::before, .dots::after"];
-  assert.deepEqual(looping.filter((s) => !backdropOnly.includes(s)), [], "infinite only on the backdrop");
-
-  // animate-backdrop D6: one rule stops the boot lines and the backdrop, after every .floor-row-<k>.
+  // animate-main-crt D8: one rule stops every CRT animation and the backdrop. The block ends the file,
+  // so it wins over every rule of the same specificity.
   const selectors = block[1].slice(0, block[1].indexOf("{")).split(",").map((s) => s.trim());
-  for (const s of [".boot", ".floor-row", ".dots::before", ".dots::after"]) {
-    assert.ok(selectors.includes(s), `reduced-motion rule covers ${s}`);
-  }
-  assert.ok(block.index > css.lastIndexOf(".floor-row-12"), "reduced-motion block comes after .floor-row-12");
+  const STOPPED = [
+    ".boot",
+    ".term-text",
+    ".term-typed::after",
+    ".seg-on",
+    ".progress-value::after",
+    ".led-activity",
+    ".crt-screen::before",
+    ".crt-screen::after",
+    ".floor-row",
+    ".dots::before",
+    ".dots::after",
+  ];
+  for (const s of STOPPED) assert.ok(selectors.includes(s), `reduced-motion rule covers ${s}`);
+  assert.equal(css.slice(block.index + block[0].length).trim(), "", "the reduced-motion block ends the file");
+});
 
-  // animate-backdrop D7: repeating keyframes only move things (no flicker through opacity or color).
-  for (const m of css.matchAll(/@keyframes\s+(floor-row-\d+|dots-near|dots-far)\s*\{([\s\S]*?\}\s*)\}/g)) {
-    const props = declaredProperties(m[2]);
-    assert.ok(props.length > 0, `@keyframes ${m[1]} declares something`);
-    assert.deepEqual(props.filter((p) => p !== "transform"), [], `@keyframes ${m[1]} changes only transform`);
+test("css: only idle CRT motion and the backdrop loop (animate-main-crt D6)", async () => {
+  const rules = cssRules(await site.read("assets/styles.css"));
+  const looping = rules.filter((r) => /\binfinite\b/.test(r.body)).map((r) => r.selector);
+  const allowed = [".floor-row", ".dots::before, .dots::after", ".progress-value::after", ".led-activity", ".crt-screen::after"];
+  assert.deepEqual(looping.filter((s) => !allowed.includes(s)), [], "infinite only on the backdrop and the idle CRT");
+  for (const s of allowed.slice(2)) assert.ok(looping.includes(s), `${s} loops after the boot`);
+  for (const s of [".boot", ".term-text", ".term-typed::after", ".seg-on", ".crt-screen::before"]) {
+    const own = rules.filter((r) => r.selector === s);
+    assert.ok(own.length > 0, `${s} rule present`);
+    for (const r of own) assert.doesNotMatch(r.body, /\binfinite\b/, `${s} runs once (the boot does not restart)`);
   }
+});
+
+/**
+ * animate-main-crt D7: the most times a blinking element turns on in any 1s window. stops are
+ * [{ pct, value }] in percent order and the on value is the 0% one; three cycles are laid out.
+ */
+function maxOnsPerSecond(stops, periodMs) {
+  const on = stops[0].value;
+  const perCycle = [];
+  if (stops.at(-1).value !== on) perCycle.push(0); // the last cycle ended off, so 0ms turns it on again
+  for (let i = 1; i < stops.length; i += 1) {
+    if (stops[i].value === on && stops[i - 1].value !== on) perCycle.push((stops[i].pct / 100) * periodMs);
+  }
+  // The page opens with the element on at 0ms; a Set counts that once.
+  const times = [...new Set([0, ...[0, 1, 2].flatMap((c) => perCycle.map((t) => t + c * periodMs))])].sort((a, b) => a - b);
+  return Math.max(...times.map((t) => times.filter((u) => u >= t && u < t + 1000).length));
+}
+
+test("css: blinking stays at three times a second or less (animate-main-crt D7)", async () => {
+  const css = await site.read("assets/styles.css");
+  const rules = cssRules(css);
+  const frames = keyframesOf(css);
+
+  // Keyframes that loop: named by a rule whose selector is, or extends (.floor-row-3), one of an infinite rule.
+  const loopSelectors = rules.filter((r) => /\binfinite\b/.test(r.body)).flatMap((r) => r.selector.split(",").map((s) => s.trim()));
+  const loops = (selector) =>
+    selector.split(",").some((part) => loopSelectors.some((l) => part.trim() === l || part.trim().startsWith(`${l}-`)));
+  const runs = new Map(); // keyframes name → declarations of the rules that run it
+  for (const r of rules.filter((rule) => loops(rule.selector))) {
+    const decls = declarationsOf(r.body);
+    const names = ["animation", "animation-name"].flatMap((p) => decls.get(p)?.split(/[\s,]+/) ?? []).filter((t) => frames.has(t));
+    for (const name of names) runs.set(name, [...(runs.get(name) ?? []), decls]);
+  }
+  assert.ok(runs.has("floor-row-0") && runs.has("dots-near"), "the backdrop keyframes count as looping");
+
+  // Blinking: a property other than transform takes different values across the stops.
+  const changing = ({ stops }) => {
+    const props = new Set(stops.flatMap((s) => [...s.decls.keys()]));
+    return [...props].filter((p) => p !== "transform" && new Set(stops.map((s) => s.decls.get(p)?.toUpperCase())).size > 1);
+  };
+  const blinking = [...runs.keys()].filter((name) => changing(frames.get(name)).length > 0).sort();
+  assert.deepEqual(blinking, ["cursor-blink", "led-activity"], "only the cursor and the activity LED blink");
+
+  const most = {};
+  for (const name of blinking) {
+    const kf = frames.get(name);
+    const [prop, ...more] = changing(kf);
+    assert.deepEqual(more, [], `@keyframes ${name} blinks one property`);
+    assert.ok(kf.stops.every((s) => /^[\d.]+%$/.test(s.stop)), `@keyframes ${name} writes every stop in percent`);
+    const stops = kf.stops
+      .map((s) => ({ pct: parseFloat(s.stop), value: s.decls.get(prop)?.toUpperCase() }))
+      .sort((a, b) => a.pct - b.pct);
+    assert.equal(stops[0].pct, 0, `@keyframes ${name} has 0%`);
+    assert.equal(stops.at(-1).pct, 100, `@keyframes ${name} has 100%`);
+    for (const decls of runs.get(name)) {
+      assert.match(decls.get("animation-timing-function") ?? decls.get("animation") ?? "", /\bstep-end\b/, `${name} runs step-end`);
+      const period = timeMs(decls.get("animation-duration") ?? decls.get("animation") ?? "");
+      most[name] = Math.max(most[name] ?? 0, maxOnsPerSecond(stops, period));
+    }
+    assert.ok(most[name] <= 3, `${name} turns on ${most[name]} times in a 1s window (limit 3)`);
+  }
+  assert.deepEqual(most, { "cursor-blink": 1, "led-activity": 2 }, "D7's worked numbers");
+});
+
+test("css: CRT typing, caret and scan band (animate-main-crt D3, D4, D6, D9)", async () => {
+  const css = await site.read("assets/styles.css");
+  const rules = cssRules(css);
+  const frames = keyframesOf(css);
+  const has = (selector, expected) => {
+    const decls = declarations(rules, selector);
+    for (const [prop, value] of Object.entries(expected)) {
+      assert.equal(decls.get(prop), value, `${selector} { ${prop}: ${value} }`);
+    }
+    return decls;
+  };
+  const stop = (name, at) => {
+    assert.ok(frames.has(name), `@keyframes ${name} present`);
+    const found = frames.get(name).stops.find((s) => s.stop === at);
+    assert.ok(found, `@keyframes ${name} has ${at}`);
+    return Object.fromEntries(found.decls);
+  };
+
+  // D3: the inner span is clipped one character per step; the caret rides on the outer line.
+  has(".term-typed", { position: "relative", "align-self": "flex-start" });
+  const typing = {
+    "animation-duration": "var(--boot-duration)",
+    "animation-timing-function": "steps(var(--boot-steps), end)",
+    "animation-delay": "var(--boot-delay)",
+  };
+  has(".term-text", { display: "inline-block", "animation-name": "type-in", ...typing, "animation-fill-mode": "backwards" });
+  const caret = has(".term-typed::after", { opacity: "0", position: "absolute", "animation-name": "caret-run", ...typing });
+  assert.ok(!caret.has("animation-fill-mode"), "the caret has no fill mode, so it is hidden before and after typing");
+  assert.deepEqual(stop("type-in", "from"), { "clip-path": "inset(0 100% 0 0)" });
+  assert.deepEqual(stop("type-in", "to"), { "clip-path": "inset(0 0 0 0)" });
+  assert.deepEqual(stop("caret-run", "from"), { left: "0", opacity: "1" });
+  assert.deepEqual(stop("caret-run", "to"), { left: "100%", opacity: "1" });
+  const gap = declarations(rules, ".term-gap");
+  assert.ok(gap.has("margin-top") && !gap.has("padding-top"), ".term-gap spaces with margin-top, so the caret stays line high");
+
+  // D4: the screen clips and stacks its own overlays; the power-on cover opens from a thin line.
+  has(".crt-screen", { position: "relative", overflow: "hidden", isolation: "isolate" });
+  has(".crt-screen::before", { inset: "0", "z-index": "2", opacity: "0", animation: "crt-power-on 450ms ease-out" });
+  assert.deepEqual(stop("crt-power-on", "0%"), { opacity: "1", transform: "scaleY(0.02)" });
+  assert.deepEqual(stop("crt-power-on", "40%"), { opacity: "0.6", transform: "scaleY(1)" });
+  assert.deepEqual(stop("crt-power-on", "100%"), { opacity: "0", transform: "scaleY(1)" });
+
+  // D5: the progress row and 70% fade in on their delay; filled segments look empty until their turn.
+  has(".boot", {
+    "animation-name": "boot-in",
+    "animation-duration": "100ms",
+    "animation-timing-function": "steps(2, end)",
+    "animation-delay": "var(--boot-delay)",
+    "animation-fill-mode": "backwards",
+  });
+  has(".seg-on", {
+    "animation-name": "seg-fill",
+    "animation-duration": "100ms",
+    "animation-timing-function": "step-end",
+    "animation-delay": "var(--boot-delay)",
+    "animation-fill-mode": "backwards",
+  });
+  const emptySegment = { "background-color": "#103924", "box-shadow": "inset 0 0 0 1px #38754D" };
+  assert.deepEqual(stop("seg-fill", "from"), emptySegment);
+  assert.deepEqual(stop("seg-fill", "to"), emptySegment);
+
+  // D6: the scan band starts just above the screen and rolls to just below it; the screen clips it.
+  const band = has(".crt-screen::after", { "z-index": "1", opacity: "0" });
+  const h = Number(band.get("height")?.match(/^([\d.]+)%$/)?.[1]);
+  assert.ok(h > 0, ".crt-screen::after height is a percentage of the screen");
+  assert.equal(band.get("top"), `-${h}%`, "the band starts one band height above the screen");
+  assert.equal(stop("crt-scan", "from").transform, "translateY(0)");
+  assert.equal(stop("crt-scan", "to").transform, `translateY(${((100 + h) / h) * 100}%)`, "the band ends just below the screen");
+  assert.equal(stop("crt-scan", "from").opacity, stop("crt-scan", "to").opacity, "the band does not flicker");
+
+  // D9: no var() inside @keyframes (Safari), and no animation rules from 900px.
+  assert.ok(frames.size > 0, "@keyframes found");
+  for (const [name, { inside }] of frames) assert.doesNotMatch(inside, /var\(/, `@keyframes ${name} has no var()`);
+  assert.doesNotMatch(splitMedia(css, "(min-width: 900px)").inside, /\banimation/, "no animation rules from 900px");
 });
 
 test("css: backdrop loops without a seam", async () => {

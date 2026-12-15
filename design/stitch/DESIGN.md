@@ -204,7 +204,7 @@ Square corners everywhere (0px radius). Stepped, chunky 16-bit pixel silhouettes
 
 ## Motion & Micro-interaction
 
-Static by default. At most, the terminal lines appear one after another when the page loads. No glitch, flicker or shake. All motion stops under reduced-motion settings.
+Motion lives in two places. The backdrop loops calmly: the floor rows glide toward the viewer and the dots drift up. The main CRT boots once when the page opens: the screen powers on from a thin line, the terminal lines type out with a caret, the progress segments fill to seven and `70%` appears. After that a block cursor blinks after `70%`, the activity LED flickers like a disk light and a faint bright band rolls down inside the screen. Nothing blinks more than three times per second, and heavy glitch effects stay out. All motion stops under reduced-motion settings, which show the finished screen at once.
 
 ## Voice & Content Strategy
 

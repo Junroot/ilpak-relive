@@ -37,6 +37,9 @@ const TERMINAL = [
 const PROGRESS_FILLED = 7;
 const PROGRESS_SEGMENTS = 10;
 
+// animate-main-crt D2: the CRT boot schedule in ms. Typing starts once the power-on (450ms) is over.
+const BOOT = { startMs: 500, charMs: 18, lineGapMs: 100, stepMs: 100 };
+
 const ARCHIVE_FILES = ["RAMGAK_ERR.LOG", "DR_HASHUM.PHD", "ROOT_NOMAT.EXE"];
 const DESKTOP_FILES = [
   "dfs.exe",
@@ -156,14 +159,45 @@ function timeRange(item) {
 
 // ------------------------------------------------------------------ main page
 
+/**
+ * animate-main-crt D2: when each part of the CRT boot starts, in whole ms. Each line types one
+ * character per step; the progress row comes after the last line, then one segment per step, then 70%.
+ */
+function bootTimeline(lines = TERMINAL, filled = PROGRESS_FILLED) {
+  let next = BOOT.startMs;
+  const timed = lines.map(({ text }) => {
+    const steps = [...text].length;
+    const line = { delay: next, steps, duration: steps * BOOT.charMs };
+    next = line.delay + line.duration + BOOT.lineGapMs;
+    return line;
+  });
+  const progress = next;
+  const segments = Array.from({ length: filled }, (_, i) => progress + (i + 1) * BOOT.stepMs);
+  const value = (segments.at(-1) ?? progress) + BOOT.stepMs;
+  return { lines: timed, progress, segments, value };
+}
+
+/** `{ delay, steps, duration }` → ` style="--boot-delay: …ms; --boot-steps: …; --boot-duration: …ms"` (keys present only). */
+function bootStyle({ delay, steps, duration }) {
+  const vars = [];
+  if (delay !== undefined) vars.push(`--boot-delay: ${delay}ms`);
+  if (steps !== undefined) vars.push(`--boot-steps: ${steps}`);
+  if (duration !== undefined) vars.push(`--boot-duration: ${duration}ms`);
+  return ` style="${vars.join("; ")}"`;
+}
+
 function terminal() {
+  const boot = bootTimeline();
   const lines = TERMINAL.map(
-    ({ text, tone }, i) => `<p class="term ${tone ? `${tone} ` : ""}boot boot-${i + 1}">${escapeHtml(text)}</p>`,
+    ({ text, tone }, i) =>
+      `<p class="term ${tone ? `${tone} ` : ""}term-typed"${bootStyle(boot.lines[i])}><span class="term-text">${escapeHtml(text)}</span></p>`,
   ).join("\n");
   const segments = Array.from({ length: PROGRESS_SEGMENTS }, (_, i) =>
-    i < PROGRESS_FILLED ? '<span class="seg seg-on"></span>' : '<span class="seg seg-off"></span>',
+    i < PROGRESS_FILLED
+      ? `<span class="seg seg-on"${bootStyle({ delay: boot.segments[i] })}></span>`
+      : '<span class="seg seg-off"></span>',
   ).join("");
-  const progress = `<div class="progress boot boot-${TERMINAL.length + 1}"><div class="progress-bar" role="progressbar" aria-valuenow="70" aria-valuemin="0" aria-valuemax="100">${segments}</div><span class="term progress-value">70%</span></div>`;
+  const progress = `<div class="progress boot"${bootStyle({ delay: boot.progress })}><div class="progress-bar" role="progressbar" aria-valuenow="70" aria-valuemin="0" aria-valuemax="100">${segments}</div><span class="term progress-value boot"${bootStyle({ delay: boot.value })}>70%</span></div>`;
   return `${lines}\n${progress}`;
 }
 
@@ -183,7 +217,7 @@ function computer() {
 <div class="crt-bezel"><div class="crt-screen">
 ${terminal()}
 </div></div>
-<div class="crt-leds" aria-hidden="true"><span class="led"></span><span class="led led-on"></span></div>
+<div class="crt-leds" aria-hidden="true"><span class="led led-activity"></span><span class="led led-on"></span></div>
 </div>
 <div class="crt-neck" aria-hidden="true"></div>
 <div class="crt-base" aria-hidden="true"></div>
