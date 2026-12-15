@@ -2,7 +2,7 @@
 
 ## Purpose
 
-ILPAK 동창들이 단톡방 링크 하나로 ILPAK RE:LIVE 2026 송년회의 확정 정보(날짜·시간·장소·스테이지)를 확인하는 공개 안내 사이트다. 행사 비주얼 시스템(`visual/ILPAK_Visual_Guide.md`)을 지키고, 확정되지 않은 라인업·시간표는 잠가 두었다가 확정되면 공개한다.
+ILPAK 동창들이 단톡방 링크 하나로 ILPAK Re:LIVE 2026 송년회의 확정 정보(날짜·시간·장소·스테이지)를 확인하는 공개 안내 사이트다. 행사 비주얼 시스템(`visual/ILPAK_Visual_Guide.md`)을 지키고, 확정되지 않은 라인업·시간표는 잠가 두었다가 확정되면 공개한다.
 
 ## Requirements
 
